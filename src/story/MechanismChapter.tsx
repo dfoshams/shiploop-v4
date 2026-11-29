@@ -12,7 +12,7 @@ import { useProgressRange } from '../components/ux/useProgressRange';
 const A = 0.06, B = 0.94; // the loop lights up between these points of the scroll
 
 const FRAMES: StageFrame[] = [
-  { at: 0, state: { cam: [-122, 590, 205], target: [-122, 0, 0], fov: 40, mood: 1.1, ring: 1, ringStep: 0, rotors: 1, spin: 1, wind: 0, smoke: 0.7, drift: 0.4 } },
+  { at: 0, state: { cam: [-122, 590, 205], target: [-122, 0, 0], fov: 40, mood: 1.1, ring: 1, ringStep: 0, rotors: 1, spin: 1, wind: 0, smoke: 0.8, retrofit: 1, drift: 0.4 } },
   { at: A, state: { ringStep: 0.02 } },
   { at: B, state: { ringStep: 6, cam: [-104, 560, 170], target: [-114, 0, 0] } },
   { at: 1, state: { ringStep: 6 } },
@@ -20,7 +20,7 @@ const FRAMES: StageFrame[] = [
 
 /** Phones: the ring sits in the top half, above the step panel. */
 const FRAMES_NARROW: StageFrame[] = [
-  { at: 0, state: { cam: [0, 760, 520], target: [0, 0, 175], fov: 40, mood: 1.1, ring: 1, ringStep: 0, rotors: 1, spin: 1, wind: 0, smoke: 0.7, drift: 0.3 } },
+  { at: 0, state: { cam: [0, 760, 520], target: [0, 0, 175], fov: 40, mood: 1.1, ring: 1, ringStep: 0, rotors: 1, spin: 1, wind: 0, smoke: 0.8, retrofit: 1, drift: 0.3 } },
   { at: A, state: { ringStep: 0.02 } },
   { at: B, state: { ringStep: 6 } },
   { at: 1, state: { ringStep: 6 } },

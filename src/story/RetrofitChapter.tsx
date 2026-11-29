@@ -8,13 +8,19 @@ import { GAP, TECHNOLOGIES, VOYAGE_LINES, insightSteps } from '../data/storyCont
 import { SourceButton } from '../components/SourceButton';
 import { Beat, Kicker, PlainWords, SceneMeter, usePinProgress, useStageFrames } from './kit';
 import { useProgressRange } from '../components/ux/useProgressRange';
+import { MoneyGapChart } from './MoneyGapChart';
+import type { AnchorName } from '../stage/director';
+import { ROTOR_SPEC } from './rotorSpec';
 
+/* Shots: bow quarter, high → down to deck level beside the hatches, looking up as each rotor rises out of its
+   foundation → round to the aft quarter as they spin up in the wind → crane up for the money gap → top-down. */
 const FRAMES: StageFrame[] = [
-  { at: 0, state: { cam: [120, 56, 220], target: [-40, 16, 0], fov: 34, mood: 0.9, rotors: 0, spin: 0, wind: 0, smoke: 0.85, drift: 0.6 } },
-  { at: 0.12, state: { rotors: 0 } },
-  { at: 0.34, state: { rotors: 1, spin: 0.35, cam: [110, 34, 170], target: [-38, 22, 0] } },
-  { at: 0.46, state: { spin: 1, wind: 1, smoke: 0.7 } },
-  { at: 0.64, state: { cam: [55, 125, 260], target: [0, 8, 0], wind: 0.35, fov: 36 } },
+  { at: 0, state: { cam: [120, 56, 220], target: [-40, 16, 0], fov: 34, mood: 0.9, rotors: 0, spin: 0, wind: 0, smoke: 0.8, drift: 0.6, retrofit: 0 } },
+  { at: 0.14, state: { rotors: 0, cam: [70, 17, 30], target: [-10, 22, -2], fov: 46 } },
+  { at: 0.34, state: { rotors: 1, spin: 0.25, cam: [58, 15, 27], target: [-20, 26, -2], fov: 48 } },
+  { at: 0.46, state: { spin: 1, wind: 1, retrofit: 1, cam: [-70, 34, 70], target: [10, 24, 0], fov: 42 } },
+  { at: 0.56, state: { cam: [-40, 40, 110], target: [20, 18, 0], fov: 38 } },
+  { at: 0.66, state: { cam: [55, 135, 280], target: [0, 8, 0], wind: 0.3, fov: 36 } },
   { at: 1, state: { cam: [0, 300, 160], target: [0, 0, 0], fov: 38, wind: 0, mood: 1.05 } },
 ];
 
@@ -25,7 +31,6 @@ export const RetrofitChapter: React.FC<{ params: SimulationParams; result: Simul
   const ref = useRef<HTMLElement>(null);
   const p = usePinProgress(ref);
   useStageFrames(ref, 'retrofit', FRAMES);
-  const rotorLabel = useProgressRange(p, [0.3, 0.36, 0.55, 0.6], [0, 1, 1, 0]);
   const savingLabel = useProgressRange(p, [0.38, 0.44, 0.55, 0.6], [0, 1, 1, 0]);
   const steps = insightSteps(params, result);
 
@@ -55,10 +60,7 @@ export const RetrofitChapter: React.FC<{ params: SimulationParams; result: Simul
           </div>
         </Beat>
 
-        <StageLabel anchor="rotor2" opacity={rotorLabel}>
-          <span className="stage-label-k">Retrofit</span>
-          <span className="stage-label-v">4 × medium Flettner rotor</span>
-        </StageLabel>
+        {[0, 1, 2, 3].map(i => <RotorLabel key={i} p={p} i={i} />)}
         <StageLabel anchor="waterline" opacity={savingLabel} className="stage-label-good" below>
           <span className="stage-label-k">Modelled fuel saving</span>
           <span className="stage-label-v">−{params.efficiencyImprovementPercent}% · {result.annualFuelSavedTonnes.toLocaleString('en-IN')} t / yr</span>
@@ -66,22 +68,9 @@ export const RetrofitChapter: React.FC<{ params: SimulationParams; result: Simul
 
         <Beat p={p} from={0.56} to={0.78} className="beat-center">
           <h2 className="display-lg">{GAP.canSave}</h2>
-          <div className="gap-grid mt-8">
-            <div className="gap-card gap-card-today">
-              <span className="gap-k">{GAP.todayTitle}</span>
-              <span className="gap-v">₹{cr(params.retrofitCostINR)} Cr</span>
-              <span className="gap-s">Capital needed now</span>
-              <p>{GAP.todayBody}</p>
-            </div>
-            <div className="gap-bridge" aria-hidden><span /></div>
-            <div className="gap-card gap-card-tomorrow">
-              <span className="gap-k">{GAP.tomorrowTitle}</span>
-              <span className="gap-v">₹{result.grossAnnualSavingsINR.toFixed(2)} Cr / yr</span>
-              <span className="gap-s">Fuel saved later</span>
-              <p>{GAP.tomorrowBody}</p>
-            </div>
-          </div>
-          <p className="story-body mx-auto mt-7 text-center">{GAP.capexNote} {GAP.bridge}</p>
+          <p className="story-body mx-auto mt-3 text-center">{GAP.todayTitle}: ₹{cr(params.retrofitCostINR)} Cr needed now — {GAP.todayBody.toLowerCase()} {GAP.tomorrowTitle}: ₹{result.grossAnnualSavingsINR.toFixed(2)} Cr a year saved later. {GAP.tomorrowBody}</p>
+          <MoneyGapChart p={p} from={0.57} to={0.76} params={params} result={result} />
+          <p className="story-body mx-auto mt-4 text-center">{GAP.capexNote} {GAP.bridge}</p>
         </Beat>
 
         <Beat p={p} from={0.76} to={1} className="beat-center">
@@ -120,5 +109,17 @@ const InsightStep: React.FC<{ s: ReturnType<typeof insightSteps>[number]; p: Ret
       </motion.div>
       {!last && <span className="insight-arrow" aria-hidden>→</span>}
     </>
+  );
+};
+
+/** Each rotor is labelled as it rises. */
+const RotorLabel: React.FC<{ p: ReturnType<typeof usePinProgress>; i: number }> = ({ p, i }) => {
+  const s = 0.2 + i * 0.045;
+  const o = useProgressRange(p, [s, s + 0.04, 0.5, 0.55], [0, 1, 1, 0]);
+  return (
+    <StageLabel anchor={`rotor${i}` as AnchorName} opacity={o}>
+      <span className="stage-label-k">Rotor {i + 1} of 4</span>
+      <span className="stage-label-v">{i === 0 ? ROTOR_SPEC : 'installed'}</span>
+    </StageLabel>
   );
 };

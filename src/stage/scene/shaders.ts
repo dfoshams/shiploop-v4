@@ -334,3 +334,34 @@ void main() {
   gl_FragColor = vec4(uColor, alpha);
 }
 `;
+
+/** Particles of capital, savings and data travelling round the pay-as-you-save loop. */
+export const FLOW_VERT = /* glsl */ `
+uniform float uTime;
+uniform float uStep;
+uniform float uScale;
+uniform float uR;
+attribute float aPhase;
+attribute float aOff;
+varying float vLit;
+void main() {
+  float u = fract(aPhase + uTime * 0.03);
+  float a = -1.5707963 + u * 6.2831853;
+  float r = uR + aOff * 3.2;
+  vLit = step(u, uStep / 6.0);
+  vec4 mv = modelViewMatrix * vec4(cos(a) * r, 2.4 + aOff, sin(a) * r, 1.0);
+  gl_PointSize = (2.2 + vLit * 3.0) * uScale / max(1.0, -mv.z);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const FLOW_FRAG = /* glsl */ `
+uniform float uRing;
+uniform vec3 uColor;
+varying float vLit;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  float a = smoothstep(0.5, 0.0, d) * uRing * (0.18 + vLit * 0.82);
+  gl_FragColor = vec4(uColor * (0.8 + vLit * 0.6), a);
+}
+`;

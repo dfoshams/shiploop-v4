@@ -7,12 +7,18 @@ import { BARRIERS, STATUS_QUO, VOYAGE_LINES } from '../data/storyContent';
 import { SourceButton } from '../components/SourceButton';
 import { Beat, Kicker, PlainWords, SceneMeter, usePinProgress, useStageFrames } from './kit';
 import { useProgressRange } from '../components/ux/useProgressRange';
+import { CostWeb } from './CostWeb';
 
+/* Shots: aft quarter → funnel close-up (the fuel burns) → elevated three-quarter so the cost connectors can
+   reach funnel, hull and deck → low along the waterline past the draft marks (the barriers) → pull back. */
 const FRAMES: StageFrame[] = [
-  { at: 0, state: { cam: [-178, 18, 150], target: [-70, 20, 0], fov: 33, mood: 0.12, smoke: 0.8, drift: 0.8 } },
-  { at: 0.3, state: { cam: [-168, 42, 74], target: [-102, 30, 0], fov: 30, smoke: 0.95 } },
-  { at: 0.56, state: { cam: [-140, 26, 112], target: [-55, 20, 0], fov: 32 } },
-  { at: 1, state: { cam: [-40, 36, 220], target: [-10, 13, 0], fov: 34, mood: 0.55, smoke: 0.85 } },
+  { at: 0, state: { cam: [-178, 18, 150], target: [-70, 20, 0], fov: 33, mood: 0.12, smoke: 0.8, drift: 0.8, ghost: 0, retrofit: 0 } },
+  { at: 0.22, state: { cam: [-150, 40, 64], target: [-104, 32, 0], fov: 30 } },
+  { at: 0.3, state: { cam: [-128, 44, 92], target: [-98, 30, 0], fov: 32 } },
+  { at: 0.42, state: { cam: [40, 78, 330], target: [-20, 6, 0], fov: 34 } },
+  { at: 0.6, state: { cam: [10, 70, 310], target: [-25, 6, 0], fov: 34, mood: 0.35 } },
+  { at: 0.8, state: { cam: [-30, 4.5, 64], target: [40, 5, 10], fov: 40 } },
+  { at: 1, state: { cam: [-40, 36, 220], target: [-10, 13, 0], fov: 34, mood: 0.55 } },
 ];
 
 const fmt = (n: number, d = 1) => n.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -32,6 +38,7 @@ export const ProblemChapter: React.FC<{ params: SimulationParams }> = ({ params 
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
         <SceneMeter p={p} steps={['voyage', 'fuel', 'cost', 'barriers']} />
+        <CostWeb p={p} params={params} />
 
         <Beat p={p} from={0} to={0.22} className="beat-left">
           <Kicker num="01">The maritime problem</Kicker>

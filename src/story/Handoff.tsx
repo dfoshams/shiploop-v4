@@ -1,7 +1,7 @@
-import React, { useMemo, useRef } from 'react';
-import { motion, useTransform, type MotionValue } from 'motion/react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import type { MotionValue } from 'motion/react';
 import type { SimulationParams } from '../types';
-import type { StageFrame } from '../stage/director';
+import { anchors, type AnchorName, type StageFrame } from '../stage/director';
 import { PLATFORM } from '../data/storyContent';
 import { Beat, usePinProgress, useStageFrames } from './kit';
 import { useProgressRange } from '../components/ux/useProgressRange';
@@ -37,11 +37,11 @@ export const Handoff: React.FC<{ params: SimulationParams }> = ({ params }) => {
   const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
 
   const chips = useMemo(() => [
-    { k: 'Annual fuel', v: `${params.annualFuelConsumption.toLocaleString('en-IN')} t` },
-    { k: 'Fuel price', v: `₹${params.fuelPricePerTonneINR.toLocaleString('en-IN')} / t` },
-    { k: 'Days at sea', v: `${params.operatingDays}` },
-    { k: 'Retrofit CAPEX', v: `₹${params.retrofitCostINR} Cr` },
-    { k: 'Fuel saving', v: `${params.efficiencyImprovementPercent}%` },
+    { k: 'Annual fuel', v: `${params.annualFuelConsumption.toLocaleString('en-IN')} t`, a: 'midship' as AnchorName },
+    { k: 'Fuel price', v: `₹${params.fuelPricePerTonneINR.toLocaleString('en-IN')} / t`, a: 'bow' as AnchorName },
+    { k: 'Days at sea', v: `${params.operatingDays}`, a: 'waterline' as AnchorName },
+    { k: 'Retrofit CAPEX', v: `₹${params.retrofitCostINR} Cr`, a: 'rotor1' as AnchorName },
+    { k: 'Fuel saving', v: `${params.efficiencyImprovementPercent}%`, a: 'funnel' as AnchorName },
   ], [params]);
 
   const scatter = narrow
@@ -66,26 +66,52 @@ export const Handoff: React.FC<{ params: SimulationParams }> = ({ params }) => {
           </ol>
           <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] leading-relaxed text-fg-subtle">{PLATFORM.isNot}</p>
         </Beat>
-        {chips.map((c, i) => (
-          <Chip key={c.k} p={p} from={scatter[i]} to={row[i]} label={c.k} value={c.v} delay={i * 0.025} />
-        ))}
+        <FlipChips p={p} chips={chips} scatter={scatter} row={row} />
       </div>
     </section>
   );
 };
 
-const Chip: React.FC<{ p: MotionValue<number>; from: number[]; to: number[]; label: string; value: string; delay: number }> = ({ p, from, to, label, value, delay }) => {
-  const x = useProgressRange(p, [0.12 + delay, 0.62 + delay], [from[0], to[0]]);
-  const y = useProgressRange(p, [0.12 + delay, 0.62 + delay], [from[1], to[1]]);
-  const left = useTransform(x, v => `${v}%`);
-  const top = useTransform(y, v => `${v}%`);
-  const o = useProgressRange(p, [0, 0.08, 0.86, 0.97], [0, 1, 1, 0]);
-  const glow = useProgressRange(p, [0.55, 0.7], [0, 1]);
-  const border = useTransform(glow, g => `rgb(34 211 238 / ${0.18 + g * 0.42})`);
+/**
+ * The vessel's figures detach from their live projected positions on the ship and fly into the
+ * calculator's spec strip (where the 3D stage is unavailable they start from a fixed scatter).
+ */
+const FlipChips: React.FC<{ p: MotionValue<number>; chips: { k: string; v: string; a: AnchorName }[]; scatter: number[][]; row: number[][] }> = ({ p, chips, scatter, row }) => {
+  const host = useRef<HTMLDivElement>(null);
+  const els = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    chips.forEach(c => anchors.watched.add(c.a));
+    let raf = 0;
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const v = p.get();
+      if (v <= 0 || v >= 1 || !host.current) return;
+      const box = host.current.getBoundingClientRect();
+      chips.forEach((c, i) => {
+        const el = els.current[i];
+        if (!el) return;
+        const a = anchors.pos.get(c.a);
+        const from = a?.ok ? [((a.x - box.left) / box.width) * 100, ((a.y - box.top) / box.height) * 100] : scatter[i];
+        const t = ease(Math.min(1, Math.max(0, (v - 0.12 - i * 0.025) / 0.5)));
+        el.style.left = `${from[0] + (row[i][0] - from[0]) * t}%`;
+        el.style.top = `${from[1] + (row[i][1] - from[1]) * t}%`;
+        el.style.opacity = String(Math.min(1, v / 0.07) * (1 - Math.max(0, (v - 0.86) / 0.11)));
+        el.style.borderColor = `rgb(34 211 238 / ${0.18 + 0.42 * Math.min(1, Math.max(0, (v - 0.55) / 0.15))})`;
+        el.classList.toggle('is-attached', t < 0.02);
+      });
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); chips.forEach(c => anchors.watched.delete(c.a)); };
+  }, [p, chips, scatter, row]);
   return (
-    <motion.div className="handoff-chip" style={{ left, top, opacity: o, borderColor: border }} aria-hidden>
-      <span className="handoff-chip-k">{label}</span>
-      <span className="handoff-chip-v">{value}</span>
-    </motion.div>
+    <div ref={host} className="absolute inset-0" aria-hidden>
+      {chips.map((c, i) => (
+        <div key={c.k} ref={el => { els.current[i] = el; }} className="handoff-chip" style={{ left: `${scatter[i][0]}%`, top: `${scatter[i][1]}%`, opacity: 0 }}>
+          <span className="handoff-chip-k">{c.k}</span>
+          <span className="handoff-chip-v">{c.v}</span>
+        </div>
+      ))}
+    </div>
   );
 };

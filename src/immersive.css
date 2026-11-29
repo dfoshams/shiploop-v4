@@ -447,3 +447,43 @@
 
 /* The loop engine now sits over the stage: lift its faintest labels to WCAG AA */
 #engine .text-white\/40, #engine .text-white\/30 { color: rgb(255 255 255 / 0.64); }
+
+/* ── V2 · Problem cost web ── */
+.cost-web { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.cost-web-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cost-web-svg path { fill: none; stroke: rgb(245 181 68 / 0.75); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.cost-web-svg path.is-bill { stroke: rgb(248 113 113 / 0.9); stroke-width: 1.8; }
+.cost-web-svg circle { fill: var(--color-warning); opacity: 0; }
+.cost-panel { position: absolute; right: max(1.25rem, 5vw); top: 50%; transform: translateY(-46%); width: min(22rem, 32vw); padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid rgb(245 181 68 / 0.3); background: rgb(4 10 22 / 0.78); backdrop-filter: blur(8px); }
+.cost-panel-k { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-warning); }
+.cost-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px dashed rgb(148 163 184 / 0.18); opacity: 0.15; transition: background-color 0.4s; }
+.cost-row-l { font-size: 12.5px; color: var(--color-fg-muted); }
+.cost-row-v { font-family: var(--font-mono); font-size: 15px; color: var(--color-fg); white-space: nowrap; }
+.cost-row-bill { border-bottom: 0; margin-top: 0.2rem; }
+.cost-row-bill .cost-row-l { color: var(--color-fg); font-weight: 600; }
+.cost-row-bill .cost-row-v { font-size: 1.35rem; color: #fca5a5; }
+.cost-row-bill.is-lit .cost-row-v { text-shadow: 0 0 18px rgb(248 113 113 / 0.55); }
+.cost-panel-note { margin-top: 0.5rem; font-size: 11px; color: var(--color-fg-subtle); }
+@media (max-width: 1023px) { .cost-web { display: none; } }
+
+/* ── V2 · Money gap chart ── */
+.gap-chart { width: min(52rem, 100%); margin-top: 1.2rem; padding: 0.9rem 1rem 0.6rem; border-radius: 16px; border: 1px solid var(--color-line-strong); background: rgb(5 12 25 / 0.84); }
+.gap-chart svg { width: 100%; height: auto; display: block; }
+.gc-grid { stroke: rgb(148 163 184 / 0.12); }
+.gc-zero { stroke: rgb(232 238 246 / 0.5); }
+.gc-tick { font-family: var(--font-mono); font-size: 11px; fill: var(--color-fg-subtle); }
+.gc-capex { fill: rgb(248 113 113 / 0.75); }
+.gc-lender { fill: rgb(56 189 248 / 0.75); }
+.gc-owner { fill: rgb(52 211 153 / 0.85); }
+.gc-charter { fill: rgb(167 139 250 / 0.7); }
+.gc-cum { fill: none; stroke: #f8fafc; stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.gc-pay { stroke: var(--color-warning); stroke-dasharray: 4 4; }
+.gc-pay-t { font-size: 12px; font-weight: 600; fill: var(--color-warning); font-family: var(--font-sans); }
+.gc-capex-t { font-size: 12px; fill: #fca5a5; font-family: var(--font-sans); }
+.gc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1rem; margin-top: 0.4rem; font-size: 11.5px; color: var(--color-fg-muted); }
+.gc-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.gc-k { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.gc-k-capex { background: rgb(248 113 113 / 0.75); } .gc-k-lender { background: rgb(56 189 248 / 0.75); } .gc-k-owner { background: rgb(52 211 153 / 0.85); }
+.gc-k-charter { background: rgb(167 139 250 / 0.7); } .gc-k-cum { background: #f8fafc; height: 2px; }
+[data-year], [data-capex] { transition: none; }
+@media (max-width: 639px) { .gap-chart { padding: 0.5rem 0.4rem 0.4rem; } .gc-legend { font-size: 10.5px; } }

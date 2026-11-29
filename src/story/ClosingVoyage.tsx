@@ -11,14 +11,16 @@ import { Magnetic } from './Magnetic';
 import { useProgressRange } from '../components/ux/useProgressRange';
 import { AnimatedNumber } from '../components/ux/AnimatedNumber';
 
+/* The finale circles the ship (orbit) as night gives way to dawn; the retrofit is in service, so the exhaust is
+   the baseline reduced by exactly the modelled fuel saving — lighter, never gone. */
 const FRAMES: StageFrame[] = [
-  { at: 0, state: { opacity: 0, mood: 1.35, rotors: 1, spin: 1, smoke: 0.8, ring: 0, ringStep: 6, glow: 0, wind: 0, cam: [270, 22, 200], target: [0, 16, 0], fov: 34, speed: 1, drift: 0.6 } },
+  { at: 0, state: { opacity: 0, mood: 1.35, rotors: 1, spin: 1, smoke: 0.8, retrofit: 0, ring: 0, ringStep: 6, glow: 0, wind: 0, cam: [270, 22, 200], target: [0, 16, 0], fov: 34, speed: 1, drift: 0.5, orbit: 0, ghost: 0 } },
   { at: 0.05, state: { opacity: 1 } },
-  { at: 0.2, state: { cam: [215, 30, 205], smoke: 0.8 } },
-  { at: 0.34, state: { ring: 0.85, cam: [150, 70, 220], target: [0, 12, 0] } },
-  { at: 0.52, state: { glow: 1, smoke: 0.55, mood: 2, cam: [165, 36, 215], target: [-10, 16, 0] } },
-  { at: 0.72, state: { ring: 0, cam: [250, 34, 260] } },
-  { at: 1, state: { cam: [520, 150, 610], target: [0, 10, 0], glow: 0.7, fov: 34 } },
+  { at: 0.2, state: { cam: [215, 30, 205], orbit: 18 } },
+  { at: 0.34, state: { ring: 0.85, cam: [150, 70, 220], target: [0, 12, 0], orbit: 40, retrofit: 0.4 } },
+  { at: 0.52, state: { glow: 1, retrofit: 1, mood: 2, cam: [165, 36, 215], target: [-10, 16, 0], orbit: 72 } },
+  { at: 0.72, state: { ring: 0, cam: [250, 34, 260], orbit: 110 } },
+  { at: 1, state: { cam: [520, 150, 610], target: [0, 10, 0], glow: 0.7, fov: 34, orbit: 150 } },
 ];
 
 const ICONS = { money: Coins, planet: Leaf, efficiency: Gauge } as const;
@@ -73,7 +75,7 @@ export const ClosingVoyage: React.FC<{
             <div><dt>Owner benefit, 10 years</dt><dd><AnimatedNumber value={result.tenYearCumulativeNetOwnerBenefitINR} format={v => `₹${v.toFixed(2)} Cr`} /></dd></div>
           </dl>
           <p className="mt-4 text-[12.5px] leading-relaxed text-fg-subtle max-w-md">
-            Modelled from the calculator ({params.efficiencyImprovementPercent}% fuel saving, ₹{params.retrofitCostINR} Cr retrofit) — not measured. Emissions are reduced, not eliminated.
+            Modelled from the calculator ({params.efficiencyImprovementPercent}% fuel saving, ₹{params.retrofitCostINR} Cr retrofit) — not measured. Emissions are reduced, not eliminated; the exhaust in the scene is lightened by the same modelled share.
           </p>
         </Beat>
         <StageLabel anchor="waterline" opacity={glowLabel} className="stage-label-good">
@@ -170,7 +172,7 @@ const Ctas: React.FC<{ p: P; onGoToSimulator: () => void; onOpenSources: () => v
         <button type="button" onClick={onRestart} className="btn-ghost"><ArrowUp className="w-4 h-4" aria-hidden /> Back to the start</button>
       </div>
       <p className="max-w-2xl text-center text-[12px] leading-relaxed text-fg-subtle">
-        <strong className="font-semibold text-fg-muted">Demonstration prototype.</strong> Developed for a university innovation showcase. Financial models, equipment performance figures and policy links use simulated or illustrative values for demonstration. Real-world deployment would require independent verification, engineering approval and bilateral lending agreements. The vessel scene is illustrative: exhaust is shown reduced, not eliminated.
+        <strong className="font-semibold text-fg-muted">Demonstration prototype.</strong> Developed for a university innovation showcase. Financial models, equipment performance figures and policy links use simulated or illustrative values for demonstration. Real-world deployment would require independent verification, engineering approval and bilateral lending agreements. The vessel scene is illustrative: after the retrofit its exhaust is lightened by the modelled fuel saving — reduced, not eliminated.
       </p>
     </motion.div>
   );

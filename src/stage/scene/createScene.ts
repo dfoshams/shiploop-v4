@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildVessel, ROTOR_X, deckY } from './vessel';
-import { OCEAN_FRAG, OCEAN_VERT, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, SMOKE_FRAG, SMOKE_VERT, WIND_FRAG, WIND_VERT } from './shaders';
+import { FLOW_FRAG, FLOW_VERT, OCEAN_FRAG, OCEAN_VERT, RING_FRAG, RING_VERT, SKY_FRAG, SKY_VERT, SMOKE_FRAG, SMOKE_VERT, WIND_FRAG, WIND_VERT } from './shaders';
 import type { StageState } from '../director';
 
 export interface Quality {
@@ -62,16 +62,19 @@ const MOODS: Mood[] = [
   },
 ];
 
-function mood(m: number): Mood {
+function mood(raw: number): Mood {
+  const darken = raw < 0 ? Math.min(1, -raw * 2) : 0;   // opening: the scene emerges from near-darkness
+  const m = Math.max(0, raw);
   const i = m <= 1 ? 0 : 1;
   const t = THREE.MathUtils.clamp(m - i, 0, 1);
   const a = MOODS[i], b = MOODS[i + 1];
   const col = (k: keyof Mood) => (a[k] as THREE.Color).clone().lerp(b[k] as THREE.Color, t);
   const num = (k: keyof Mood) => THREE.MathUtils.lerp(a[k] as number, b[k] as number, t);
+  const dk = (c: THREE.Color) => (darken ? c.multiplyScalar(1 - 0.75 * darken) : c);
   return {
-    zenith: col('zenith'), mid: col('mid'), horizon: col('horizon'), sun: col('sun'), sunDir: a.sunDir.clone().lerp(b.sunDir, t).normalize(),
-    sunI: num('sunI'), glow: num('glow'), hemiSky: col('hemiSky'), hemiGround: col('hemiGround'), hemiI: num('hemiI'),
-    deep: col('deep'), scatter: col('scatter'), foam: col('foam'), fog: num('fog'), exposure: num('exposure'),
+    zenith: dk(col('zenith')), mid: dk(col('mid')), horizon: dk(col('horizon')), sun: col('sun'), sunDir: a.sunDir.clone().lerp(b.sunDir, t).normalize(),
+    sunI: num('sunI') * (1 - 0.7 * darken), glow: num('glow'), hemiSky: col('hemiSky'), hemiGround: col('hemiGround'), hemiI: num('hemiI'),
+    deep: col('deep'), scatter: col('scatter'), foam: col('foam'), fog: num('fog'), exposure: num('exposure') * (1 - 0.5 * darken),
     stars: num('stars'), lights: num('lights'), clouds: num('clouds'), power: num('power'), smokeTint: col('smokeTint'),
   };
 }
@@ -247,6 +250,7 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
   const ringAnchors: THREE.Vector3[] = [];
   const nodeGeo = new THREE.CircleGeometry(5.5, 32);
   const nodeMats: THREE.MeshBasicMaterial[] = [];
+  const nodes: THREE.Mesh[] = [];
   for (let i = 0; i < 6; i++) {
     // node i sits at "i o'clock × 2", clockwise from 12 when seen from above
     const a = -Math.PI / 2 + (i / 6) * Math.PI * 2;
@@ -258,7 +262,21 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
     node.rotation.x = -Math.PI / 2;
     node.position.copy(v);
     scene.add(node);
+    nodes.push(node);
   }
+
+  /* ── Flow particles on the loop ──────────────────────── */
+  const flowN = q.tier === 'high' ? 160 : 70;
+  const flowGeo = new THREE.BufferGeometry();
+  const ph = new Float32Array(flowN), off = new Float32Array(flowN);
+  for (let i = 0; i < flowN; i++) { ph[i] = Math.random(); off[i] = Math.random() * 2 - 1; }
+  flowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(flowN * 3), 3));
+  flowGeo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+  flowGeo.setAttribute('aOff', new THREE.BufferAttribute(off, 1));
+  const flowUniforms = { uTime: { value: 0 }, uStep: { value: 0 }, uScale: { value: 600 }, uR: { value: RING_R }, uRing: { value: 0 }, uColor: { value: new THREE.Color('#7fe9f8') } };
+  const flow = new THREE.Points(flowGeo, new THREE.ShaderMaterial({ vertexShader: FLOW_VERT, fragmentShader: FLOW_FRAG, uniforms: flowUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  flow.frustumCulled = false;
+  scene.add(flow);
 
   /* ── Wind streamlines (desktop tier) ─────────────────── */
   const windUniforms = { uWind: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color('#bff6ff') } };
@@ -378,6 +396,11 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
     ringUniforms.uRing.value = s.ring; ringUniforms.uStep.value = s.ringStep; ringUniforms.uTime.value = t;
     ring.visible = s.ring > 0.01;
     nodeMats.forEach((mat, i) => { mat.opacity = s.ring * (i < s.ringStep - 0.02 ? 1 : 0.28); mat.visible = s.ring > 0.01; });
+    const activeNode = Math.min(5, Math.floor(s.ringStep));
+    nodes.forEach((n, i) => { const k = i === activeNode && s.ringStep < 6 ? 1.25 + 0.25 * Math.sin(t * 4) : 1; n.scale.setScalar(k); });
+    flowUniforms.uTime.value = t; flowUniforms.uStep.value = s.ringStep; flowUniforms.uRing.value = s.ring;
+    flowUniforms.uScale.value = height * renderer.getPixelRatio() * 0.9;
+    flow.visible = s.ring > 0.01;
 
     // wind
     if (windLines) { windUniforms.uWind.value = s.wind; windUniforms.uTime.value = t; windLines.visible = s.wind > 0.01; }

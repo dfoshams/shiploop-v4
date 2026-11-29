@@ -9,7 +9,7 @@ import { Beat, Kicker, PlainWords, usePinProgress, useStageFrames } from './kit'
 import { useProgressRange } from '../components/ux/useProgressRange';
 
 const FRAMES: StageFrame[] = [
-  { at: 0, state: { cam: [-75, 52, 392], target: [-96, 14, 0], fov: 36, mood: 0.5, smoke: 0.82, drift: 0.7 } },
+  { at: 0, state: { cam: [-75, 52, 392], target: [-96, 14, 0], fov: 36, mood: 0.5, smoke: 0.8, drift: 0.7, retrofit: 0 } },
   { at: 1, state: { cam: [-40, 62, 380], target: [-88, 14, 0], fov: 36, mood: 0.8 } },
 ];
 

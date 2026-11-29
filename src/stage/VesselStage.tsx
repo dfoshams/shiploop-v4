@@ -79,6 +79,7 @@ export const VesselStage: React.FC<{ reduced: boolean }> = ({ reduced }) => {
   // Load the scene once the first screen has painted
   useEffect(() => {
     if (!supportsWebGL()) { setStatus('fallback'); return; }
+    if (!reduced && window.scrollY < 40) director.intro = 0;
     let cancelled = false;
     const start = () => { if (!cancelled) setStatus(s => (s === 'idle' ? 'loading' : s)); };
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
@@ -98,6 +99,7 @@ export const VesselStage: React.FC<{ reduced: boolean }> = ({ reduced }) => {
   // Fallback: follow the director with the SVG vessel (opacity + rotors only)
   useEffect(() => {
     if (status !== 'fallback') return;
+    director.intro = 1;
     let raf = 0;
     const tick = () => {
       raf = 0;
@@ -171,14 +173,19 @@ export const VesselStage: React.FC<{ reduced: boolean }> = ({ reduced }) => {
       }
       needsSnap = false;
       prev = s;
-      // place the labels pinned to the vessel
+      // place the labels pinned to the vessel, and project anchors that DOM diagrams connect to
       anchors.items.forEach((name, el) => {
         const p = scene!.project(name);
+        anchors.pos.set(name, p);
         if (!p.ok) { el.dataset.off = '1'; return; }
         el.dataset.off = '0';
         el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
       });
-      if (visibleFrames < 3 && ++visibleFrames === 3 && canvasRef.current) canvasRef.current.dataset.ready = '1';
+      anchors.watched.forEach(name => anchors.pos.set(name, scene!.project(name)));
+      if (visibleFrames < 3 && ++visibleFrames === 3 && canvasRef.current) {
+        canvasRef.current.dataset.ready = '1';
+        window.dispatchEvent(new Event('shiploop:stage-ready'));
+      }
     };
 
     import('./scene/createScene')

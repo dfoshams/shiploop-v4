@@ -79,6 +79,16 @@ function blend(a: StageState, b: StageState, t: number): StageState {
   return out;
 }
 
+/** The establishing shot the opening sequence starts from: high, wide, dark, no rotors yet. */
+const INTRO_FROM: Partial<StageState> = { cam: [260, 120, 520], target: [-40, 6, 0], fov: 30, mood: -0.25, ghost: 0 };
+function introBlend(to: StageState, t: number): StageState {
+  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const from = { ...to, ...INTRO_FROM, cam: INTRO_FROM.cam as Vec3, target: INTRO_FROM.target as Vec3 };
+  const out = blend(from, to, e);
+  out.ghost = to.ghost * smooth(Math.min(1, Math.max(0, (t - 0.62) / 0.3)));
+  return out;
+}
+
 class Director {
   private regs = new Map<string, Registration>();
   private measured: Measured[] = [];
@@ -86,6 +96,8 @@ class Director {
   private counter = 0;
   private listeners = new Set<() => void>();
   reduced = false;
+  /** Opening sequence progress (0 → 1, time-based on first load); blends the establishing shot into the first keyframe. */
+  intro = 1;
 
   register(key: string, el: HTMLElement, frames: StageFrame[], mode: Mode = 'pin') {
     this.regs.set(key, { key, el, frames, mode, order: this.counter++ });
@@ -130,7 +142,7 @@ class Director {
     if (this.dirty) this.measure();
     const m = this.measured;
     if (!m.length) return BASE_STATE;
-    if (scrollY <= m[0].y) return m[0].state;
+    if (scrollY <= m[0].y) return this.intro < 1 ? introBlend(m[0].state, this.intro) : m[0].state;
     if (scrollY >= m[m.length - 1].y) return m[m.length - 1].state;
     let i = 1;
     while (i < m.length && m[i].y < scrollY) i++;
@@ -162,6 +174,10 @@ export type AnchorName =
 
 class Anchors {
   readonly items = new Map<HTMLElement, AnchorName>();
+  /** Last projected screen position of every anchor the scene was asked about. */
+  readonly pos = new Map<string, { x: number; y: number; ok: boolean }>();
+  /** Anchors that DOM diagrams want projected even without a label. */
+  readonly watched = new Set<AnchorName>();
   live = false; // true once the 3D scene is positioning labels
   add(el: HTMLElement, name: AnchorName) {
     this.items.set(el, name);
