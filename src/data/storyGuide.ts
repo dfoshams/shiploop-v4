@@ -109,8 +109,19 @@ export const CHAPTERS: Chapter[] = [
     accent: '#A78BFA',
   },
   {
-    id: 'feet',
+    id: 'carbon',
     num: '08',
+    nav: 'Carbon',
+    title: 'From baseline emissions to a modelled retrofit',
+    oneLiner: 'The same ship before and after the retrofit — fuel, CO₂ and exhaust from your calculator inputs.',
+    why: 'Burning less fuel means emitting less CO₂. The reduction follows the modelled fuel saving exactly — it is reduced, not eliminated.',
+    doThis: 'Scroll to watch the exhaust lighten by the modelled share and the CO₂ figures update with your inputs.',
+    terms: ['co2e', 'vlsfo'],
+    accent: '#34D399',
+  },
+  {
+    id: 'feet',
+    num: '09',
     nav: 'Real example',
     title: 'This already works in the real world',
     oneLiner: 'FEET, a real programme, already funds ship upgrades out of future fuel savings.',
@@ -121,7 +132,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'india',
-    num: '09',
+    num: '10',
     nav: 'India',
     title: 'How this fits India',
     oneLiner: 'A proposed rollout using Indian banks, shipyards and government green-finance programmes.',
@@ -132,7 +143,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'ecosystem',
-    num: '10',
+    num: '11',
     nav: 'Who’s involved',
     title: 'Everyone who wins, and how SHIPLOOP earns',
     oneLiner: 'Six partners — owner, bank, tech maker, renter, inspector, insurer — each with a clear reason to join.',
@@ -143,7 +154,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'scale',
-    num: '11',
+    num: '12',
     nav: 'Scale',
     title: 'From one ship to a whole fleet',
     oneLiner: 'Bundle many upgraded ships together and their savings become an investable product.',
@@ -154,7 +165,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'verification',
-    num: '12',
+    num: '13',
     nav: 'Proof',
     title: 'Proving the savings are real',
     oneLiner: 'Fuel use is measured on board, normalised for conditions, and an independent verifier checks the saving.',
@@ -165,7 +176,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'risk',
-    num: '13',
+    num: '14',
     nav: 'Stress test',
     title: 'What if things go wrong?',
     oneLiner: 'Push the model through bad scenarios — fuel price crash, dirty hull, ship stuck in port.',
@@ -176,7 +187,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'sources',
-    num: '14',
+    num: '15',
     nav: 'Sources',
     title: 'The evidence library',
     oneLiner: 'Every claim on this site, traced to its source.',
@@ -187,7 +198,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'closing',
-    num: '15',
+    num: '16',
     nav: 'Finale',
     title: 'A better tomorrow starts at sea',
     oneLiner: 'Better economics, smarter shipping and a cleaner tomorrow — connected.',

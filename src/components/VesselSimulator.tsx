@@ -21,6 +21,8 @@ import { FinancingStructure } from './calculator/FinancingStructure';
 import { VesselComparison } from './calculator/VesselComparison';
 import { AssumptionsPanel } from './calculator/AssumptionsPanel';
 import { buildAssumptions } from './calculator/assumptions';
+import { MoneyFlow } from './calculator/MoneyFlow';
+import { BeforeAfter } from './calculator/BeforeAfter';
 
 interface VesselSimulatorProps {
   params: SimulationParams;
@@ -216,6 +218,12 @@ export const VesselSimulator: React.FC<VesselSimulatorProps> = ({
               onReset={reset}
             />
           </div>
+        </div>
+
+        {/* The money in motion, and the vessel before and after — both from the live model */}
+        <div id="calc-flow" className="mt-10 grid grid-cols-1 gap-4">
+          <MoneyFlow params={params} result={result} />
+          <BeforeAfter params={params} result={result} run={analysis.run} />
         </div>
 
         {/* Detailed analysis */}

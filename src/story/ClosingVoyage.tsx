@@ -46,7 +46,7 @@ export const ClosingVoyage: React.FC<{
         <div className="scene-scrim scene-scrim-left" aria-hidden />
 
         <Beat p={p} from={0.04} to={0.2} className="beat-left">
-          <Kicker num="15">Finale</Kicker>
+          <Kicker num="16">Finale</Kicker>
           <h2 className="display-lg mt-5">{CLOSING.opening}</h2>
           <p className="story-body mt-5 text-[1.05rem]">{CLOSING.today}</p>
           <ul className="closing-tags mt-5">

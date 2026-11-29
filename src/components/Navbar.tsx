@@ -17,7 +17,7 @@ interface NavbarProps {
 /** The voyage in five acts — every chapter belongs to exactly one. */
 export const ACTS: { key: string; label: string; ids: string[] }[] = [
   { key: 'voyage', label: 'The voyage', ids: ['intro', 'problem', 'vessel', 'retrofit', 'how-it-works'] },
-  { key: 'model', label: 'The model', ids: ['simulator', 'waterfall', 'charter'] },
+  { key: 'model', label: 'The model', ids: ['simulator', 'waterfall', 'charter', 'carbon'] },
   { key: 'financing', label: 'Financing', ids: ['feet', 'india', 'ecosystem', 'scale'] },
   { key: 'trust', label: 'Trust', ids: ['verification', 'risk', 'sources'] },
   { key: 'finale', label: 'Finale', ids: ['closing'] },

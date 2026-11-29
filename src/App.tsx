@@ -21,6 +21,7 @@ import { RetrofitChapter } from './story/RetrofitChapter';
 import { MechanismChapter } from './story/MechanismChapter';
 import { EngineStage, Handoff } from './story/Handoff';
 import { CursorRing } from './story/CursorRing';
+import { CarbonChapter } from './story/CarbonChapter';
 import { ChapterDock } from './components/ux/ChapterDock';
 import { GlossaryDrawer } from './components/ux/GlossaryDrawer';
 import { isInteractiveTarget, otherDialogOpen } from './components/ux/keyboard';
@@ -40,7 +41,7 @@ let sectionsPromise: Promise<Sections> | null = null;
 const loadSections = () => (sectionsPromise ??= import('./sections'));
 
 const LAZY_CHAPTERS = [
-  'engine', 'simulator', 'waterfall', 'charter', 'feet', 'india', 'ecosystem', 'scale',
+  'engine', 'simulator', 'waterfall', 'charter', 'carbon', 'feet', 'india', 'ecosystem', 'scale',
   'verification', 'risk', 'sources', 'closing',
 ];
 
@@ -334,6 +335,24 @@ function MainAppContent() {
                   <sections.CharterSimulator params={params} onParamsChange={setParams} result={result} />
                 </Chapter>
               )}
+              <div className="surface-edge surface-edge-bottom" aria-hidden>
+                <svg viewBox="0 0 1440 96" preserveAspectRatio="none">
+                  <path d="M0 64 C 180 30 300 30 480 56 S 820 92 1000 60 S 1300 22 1440 48 L1440 96 L0 96 Z" fill="#060e1b" />
+                  <path d="M0 64 C 180 30 300 30 480 56 S 820 92 1000 60 S 1300 22 1440 48" fill="none" stroke="rgb(34 211 238 / 0.35)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </div>
+            </div>
+
+            {/* The ocean returns between the model and the financing chapters: carbon impact */}
+            {isMounted('carbon') && <CarbonChapter params={params} result={result} />}
+
+            <div className="surface">
+              <div className="surface-edge" aria-hidden>
+                <svg viewBox="0 0 1440 96" preserveAspectRatio="none">
+                  <path d="M0 64 C 180 30 300 30 480 56 S 820 92 1000 60 S 1300 22 1440 48 L1440 96 L0 96 Z" fill="#060e1b" />
+                  <path d="M0 64 C 180 30 300 30 480 56 S 820 92 1000 60 S 1300 22 1440 48" fill="none" stroke="rgb(34 211 238 / 0.35)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </div>
               {isMounted('feet') && <Chapter id="feet"><sections.FeetBenchmark /></Chapter>}
               {isMounted('india') && <Chapter id="india"><sections.GlobalAndIndia params={params} result={result} /></Chapter>}
               {isMounted('ecosystem') && <Chapter id="ecosystem"><sections.EcosystemAndBusiness /></Chapter>}
