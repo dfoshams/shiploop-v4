@@ -65,3 +65,42 @@ A licensed, high-quality bulk-carrier model (GLB) cannot be obtained from this e
 - Lighthouse and the interaction suites run again.
 
 **Preservation:** no change to `src/logic`, `src/types`, `demoData`, FEET, India, references or evidence classifications. The calculator is compared against the v3 build with identical inputs, and the test suites run again.
+
+## Phase 4 — what was built
+
+| Area | Change |
+|---|---|
+| Vessel | Rebuilt procedurally in much more detail: hull with flare, bulb, plating relief, draft marks and Plimsoll line, white sheer line; bow anchors in hawse pockets, windlasses and chain, forecastle bulwark and foremast; deck railings, bollards, mooring winches, pipe run; ribbed side-rolling hatch covers with cleats, coaming brackets and rails; windowed accommodation with stair towers, glazed bridge with mullions and wings, radar mast with two rotating scanners, domes and antennas; rounded raked funnel with band and exhaust pipes; free-fall lifeboat on its stern ramp; navigation lights. Phones get a lighter detail level. |
+| Rotors | Foundation towers (hatch, ladder), 24 m × 4 m panelled cylinders with joint rings, Thom end plates and caps. They are installed one after another, then spin; the foundations stay still. |
+| Light and water | Shadow-casting sun on desktop; an environment map per mood; ripple normal map at three scales; ocean grid concentrated near the camera; bow wave, shoulder trough, stern wave, Kelvin transverse wake (≈29 m at 13 kn); hull reflection and contact shading. |
+| Exhaust | Constant baseline; once the retrofit is in service it is reduced by exactly the modelled fuel saving (`stageModel.reduction` from the live calculator). |
+| Motion system | `src/motion/tokens.ts` (shared easing, durations, staggers), `src/motion/gsap.ts` (GSAP 3.13 with ScrollTrigger, SplitText, DrawSVG and MotionPath), `useGsap` (scoped contexts that start only near the viewport). |
+| Opening | A time-based establishing shot once the 3D scene is ready: dark and high, then the light develops, the camera descends beside the ship and ghost rotors preview the retrofit. The headline arrives letter by letter; lines part at different speeds on scroll. |
+| Problem | Cost web: connectors drawn from the live funnel, hull and bow positions into a counting cost panel that ends on the annual fuel bill. |
+| Retrofit | A deck-level shot as each rotor rises, with per-rotor labels and wind; then a scroll-drawn cash-flow timeline (investment, savings that repay the loan, owner share, profit-period split, cumulative line, simple payback marker). All model outputs. |
+| Mechanism | Particles circulate the loop; the active stage node pulses. |
+| Hand-off | Calculator figures detach from their projected positions on the ship and land in the spec strip. |
+| Calculator | Money-flow diagram with particle density proportional to each model flow, six explained stages and totals; before-and-after split view with evidence levels (reported, measured and verified marked as not available). |
+| Carbon chapter (new, 3D) | Baseline exhaust and CO₂ (fuel × 3.114, EMISSIONS-001) → rotors in service, exhaust lightened by the modelled share → bars and the CO₂ avoided count-up → "Reducing emissions. Improving efficiency. Building a better maritime future." |
+| FEET | Each stage draws its parties and flows (from FEET_FLOW) with travelling tokens. |
+| India | Maturity lanes: operating, announced, draft and concept, coloured by retrofit eligibility; no channel implies SHIPLOOP qualifies. |
+| Verification | The network draws in; a marker climbs the four evidence levels and settles on "modelled". |
+| Finale | Orbit around the ship from night to dawn; outcomes in sequence; the headline and wordmark assemble letter by letter (SplitText, scrubbed). |
+| Transitions | Wave edges where the product surfaces meet the ocean on both sides of the carbon chapter; one shared easing language. |
+
+## Phase 4 — verification
+
+- Financial model, types, demo data, references, FEET data and India research are byte-identical to `b0b4fa0`. A 3,888-case model regression is identical to the v3 baseline.
+- Calculator, 12 input scenarios × 5 output groups against the v3 build: 60 / 60 identical. One earlier run lost a typed value in one scenario to an automation timing race; the re-run was identical.
+- Calculator suite 21 / 21. Component interaction suite 63 / 63, no console errors in normal or reduced motion. Navigation 10 / 10 (17-chapter menu). No horizontal overflow at 1440, 1280, 1024, 820 and 390 px.
+- **Lighthouse 12.6:**
+  - Mobile: performance 84–91, accessibility, best practices and SEO all 100, CLS 0, TBT 100–310 ms.
+  - Desktop: performance 99–100, other categories 100, CLS 0.
+  - The headless browser renders WebGL in software, so Lighthouse measured the static-stage path; the 3D chunk loads after first paint on hardware GPUs.
+
+## Remaining limitations
+
+- The ship is still procedural, so it does not match a photographed vessel. No licensed high-quality model could be sourced and checked from this environment; a licensed GLB could replace `buildVessel` behind the same interface.
+- Shadows are desktop-only. Phones use lighter geometry and no shadow map.
+- The before-and-after vessels inside the calculator are the existing SVG illustration, not the 3D ship.
+- 3D frame rates were tested only in a software renderer here. Real GPUs are expected to be far faster; the stage lowers resolution and then falls back to the static stage if frames stay slow.
