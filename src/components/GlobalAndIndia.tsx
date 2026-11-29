@@ -4,10 +4,12 @@ import { SimulationParams, SimulationResult } from '../types';
 import { DEMO_DATA } from '../data/demoData';
 import { BankabilityPathway } from './india/BankabilityPathway';
 import { ChannelMatrix, FinancingPathways } from './india/FinancingPathways';
+import { MaturityLanes } from './india/MaturityLanes';
 import { DeploymentJourney } from './india/DeploymentJourney';
 import { LenderProtections, PolicyContext, PortClusters, RolesMatrix } from './india/IndiaContext';
 import { SourceButton } from './SourceButton';
 import { Caveat, SectionShell, StatusBadge, SubHeading } from './ui/kit';
+import { Deferred } from './ux/Deferred';
 
 interface GlobalAndIndiaProps {
   isPresentationMode?: boolean;
@@ -48,8 +50,10 @@ export const GlobalAndIndia: React.FC<GlobalAndIndiaProps> = ({ params }) => {
     >
       <BankabilityPathway params={p} onExplorePathway={explore} />
       <div id="india-pathways-wrap" className="mt-6"><FinancingPathways active={pathway} onSelect={setPathway} /></div>
+      <MaturityLanes onSelect={explore} />
       <ChannelMatrix active={pathway} onSelect={explore} />
 
+      <Deferred minHeight={2600} timeout={1500}>
       <div className="mt-14">
         <SubHeading eyebrow="Policy context" title="The policy environment a lender would see" lede="Direction-setting documents and new public funds. Policy creates context; it does not by itself make a retrofit eligible for any fund." />
         <div className="mt-5"><PolicyContext /></div>
@@ -79,6 +83,7 @@ export const GlobalAndIndia: React.FC<GlobalAndIndiaProps> = ({ params }) => {
         </div>
       </div>
 
+      </Deferred>
       <Caveat className="mt-6">Research reflects public sources reviewed in November 2026. Scheme rules change — confirm current eligibility with the administering institution before relying on any pathway.</Caveat>
     </SectionShell>
   );

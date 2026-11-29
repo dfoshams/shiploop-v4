@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { MeasurementNetwork } from './verification/MeasurementNetwork';
+import { Deferred } from './ux/Deferred';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Activity, Cpu, FileCheck, Gauge, Ruler, ShieldCheck } from 'lucide-react';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -66,7 +67,7 @@ export const VerificationLayer: React.FC<VerificationLayerProps> = ({ params, re
       lede="Lenders cannot underwrite unverified claims. SHIPLOOP proposes a continuous, sensor-based measurement baseline whose savings are checked by an independent, accredited verifier before any repayment is released."
     >
       {/* Conditions → baseline → verifier, and the four levels of a saving */}
-      <MeasurementNetwork />
+      <Deferred minHeight={900} timeout={1400}><MeasurementNetwork /></Deferred>
 
       {/* Pipeline */}
       <div ref={auto.ref} {...auto.hoverProps} className="ui-card mt-6">

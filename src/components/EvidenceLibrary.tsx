@@ -5,6 +5,7 @@ import type { EvidenceType } from '../data/references';
 import { LIBRARY, THEMES } from '../data/evidenceThemes';
 import { useEvidence } from '../context/EvidenceContext';
 import { SectionShell } from './ui/kit';
+import { Deferred } from './ux/Deferred';
 
 const TYPE_LABEL: Record<EvidenceType, string> = {
   'VERIFIED': 'Verified', 'POLICY': 'Official / policy', 'REAL-WORLD REFERENCE': 'Real-world reference', 'TECHNICAL DATA': 'Technical',
@@ -77,6 +78,7 @@ export const EvidenceLibrary: React.FC = () => {
         {active ? active.blurb + ' ' : ''}Showing {items.length} of {LIBRARY.length}.
       </p>
 
+      <Deferred minHeight={2200} timeout={1600}>
       <ul className="lib-grid mt-4">
         <AnimatePresence initial={false}>
           {items.map(({ record: r, themes, added }) => {
@@ -127,6 +129,7 @@ export const EvidenceLibrary: React.FC = () => {
           })}
         </AnimatePresence>
       </ul>
+      </Deferred>
       {items.length === 0 && <p className="mt-6 text-[14px] text-fg-muted">No source matches. Clear the search or choose another theme.</p>}
       <p className="mt-6 text-[12.5px] text-fg-subtle max-w-3xl">
         Links were collected from search results during research and could not all be opened from the build environment — confirm each document before citing it. Some original records were corrected in the v3 fact-check; see docs/DATA_AUDIT.md.

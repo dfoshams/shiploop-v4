@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { FEET_JOURNEY, FEET_RELATIONSHIP } from '../../data/feetJourney';
+import { FEET_FLOW, type FeetActor, type FeetPath } from '../../data/feetData';
+import { FeetParties } from './FeetParties';
+
+/** Which FEET_FLOW stage (parties and flows) each journey stage draws. */
+const FLOW_OF: Record<string, { key: string; paths?: FeetPath[] }> = {
+  identify: { key: 'opportunity' }, assess: { key: 'opportunity' }, finance: { key: 'financing' }, install: { key: 'install' },
+  measure: { key: 'operate' }, verify: { key: 'verify' }, repay: { key: 'repay', paths: ['payments'] }, future: { key: 'repay', paths: ['transfer'] },
+};
 import { SourceButton } from '../SourceButton';
 import { StatusBadge, EASE } from '../ui/kit';
 
@@ -83,6 +91,11 @@ export const FeetJourney: React.FC = () => {
               {st.feet.title && <p className="mt-2 font-display text-[15.5px] font-semibold text-fg">{st.feet.title}</p>}
               <p className="mt-2 text-[14.5px] leading-relaxed text-fg">{st.feet.what}</p>
               {st.feet.moves && <p className="mt-2 text-[13px] text-fg-muted"><span className="text-fg-subtle">What moves: </span>{st.feet.moves}</p>}
+              {(() => {
+                const f = FLOW_OF[st.key];
+                const flow = f && FEET_FLOW.find(x => x.key === f.key);
+                return flow ? <FeetParties stageKey={st.key} actors={flow.actors as FeetActor[]} paths={(f.paths ?? flow.paths) as FeetPath[]} /> : null;
+              })()}
               <p className="mt-3 text-[13px] leading-relaxed text-fg-muted"><span className="text-positive font-semibold">Public sources confirm: </span>{st.feet.confirmed}</p>
               {st.feet.note && <p className="mt-2 text-[12.5px] text-warning">{st.feet.note}</p>}
             </section>

@@ -15,6 +15,8 @@ export interface JourneyStage {
   key: string;
   label: string;
   feet: { title?: string; what: string; moves?: string; confirmed: string; note?: string; evidenceId?: string };
+  flowKey?: string;
+  pathsOverride?: string[];
   shiploop: { what: string; who: string; info: string; evidence: string; risks: string; contribution: string };
 }
 

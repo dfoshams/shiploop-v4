@@ -23,6 +23,7 @@ import { AssumptionsPanel } from './calculator/AssumptionsPanel';
 import { buildAssumptions } from './calculator/assumptions';
 import { MoneyFlow } from './calculator/MoneyFlow';
 import { BeforeAfter } from './calculator/BeforeAfter';
+import { Deferred } from './ux/Deferred';
 
 interface VesselSimulatorProps {
   params: SimulationParams;
@@ -222,10 +223,12 @@ export const VesselSimulator: React.FC<VesselSimulatorProps> = ({
 
         {/* The money in motion, and the vessel before and after — both from the live model */}
         <div id="calc-flow" className="mt-10 grid grid-cols-1 gap-4">
-          <MoneyFlow params={params} result={result} />
-          <BeforeAfter params={params} result={result} run={analysis.run} />
+          <Deferred minHeight={640} timeout={900}><MoneyFlow params={params} result={result} /></Deferred>
+          <Deferred minHeight={720} timeout={1100}><BeforeAfter params={params} result={result} run={analysis.run} /></Deferred>
         </div>
 
+        {/* Detailed analysis and the remaining cards mount in their own idle-time tasks */}
+        <Deferred minHeight={1500} timeout={1300} id="calc-analysis">
         {/* Detailed analysis */}
         <div id="calc-analysis" className="mt-14 scroll-mt-32">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
@@ -279,6 +282,7 @@ export const VesselSimulator: React.FC<VesselSimulatorProps> = ({
 
           <AssumptionsPanel rows={assumptions} />
         </div>
+        </Deferred>
       </div>
     </section>
   );

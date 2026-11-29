@@ -57,6 +57,7 @@ export default defineConfig(() => {
             if (id.includes('node_modules/lucide-react/')) return 'icons';
             // three.js only loads with the vessel stage, after the first paint
             if (id.includes('node_modules/three/')) return 'three';
+            if (id.includes('node_modules/gsap/')) return 'gsap';
             return 'vendor';
           },
         },

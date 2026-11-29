@@ -94,6 +94,13 @@ function MainAppContent() {
     return () => { window.clearTimeout(t); window.removeEventListener('scroll', go); window.removeEventListener('keydown', go); };
   }, []);
 
+  // The four story chapters mount one per frame-separated task once warm (each is a separate commit)
+  const [storyCount, setStoryCount] = useState(0);
+  useEffect(() => {
+    if (!warm || storyCount >= 4) return;
+    return nextSlot(() => startTransition(() => setStoryCount(n => Math.min(4, n + 1))));
+  }, [warm, storyCount]);
+
   // Fetch the chapter code once warm, so it doesn't compete with the first paint for bandwidth
   // (jumping to a chapter or opening the report fetches it on demand)
   useEffect(() => {
@@ -105,9 +112,9 @@ function MainAppContent() {
 
   // Then mount one chapter at a time, in page order, each as its own short task
   useEffect(() => {
-    if (!warm || !sections || mountedCount >= LAZY_CHAPTERS.length) return;
+    if (!warm || storyCount < 4 || !sections || mountedCount >= LAZY_CHAPTERS.length) return;
     return nextSlot(() => startTransition(() => setMountedCount(n => Math.min(LAZY_CHAPTERS.length, n + 1))));
-  }, [warm, sections, mountedCount]);
+  }, [warm, storyCount, sections, mountedCount]);
 
   // The report lives in the chapters chunk; load it first if needed
   const openReport = useCallback(() => {
@@ -116,6 +123,8 @@ function MainAppContent() {
   const closeReport = useCallback(() => setReportOpen(false), []);
 
   const mountAll = useCallback(() => {
+    setWarm(true);
+    setStoryCount(4);
     loadSections().then(m => { setSections(() => m); setMountedCount(LAZY_CHAPTERS.length); });
   }, []);
 
@@ -166,11 +175,16 @@ function MainAppContent() {
     scrollTimeout.current = setTimeout(() => {
       isAutoScrolling.current = false;
       // If content above the target changed size during the jump, settle precisely on it
-      const t = find();
-      if (t && !userScrolled.current) {
-        const drift = t.getBoundingClientRect().top - offset;
-        if (Math.abs(drift) > 24) window.scrollTo({ top: window.scrollY + drift, behavior: 'auto' });
-      }
+      const settle = () => {
+        const t = find();
+        if (t && !userScrolled.current) {
+          const drift = t.getBoundingClientRect().top - offset;
+          if (Math.abs(drift) > 24) window.scrollTo({ top: window.scrollY + drift, behavior: 'auto' });
+        }
+      };
+      settle();
+      // content that mounts late (idle-time sections) can still move the target: check once more
+      window.setTimeout(settle, 900);
       window.dispatchEvent(new Event('scroll')); // re-sync once the jump settles
     }, 1100);
   }, [mountAll]);
@@ -278,21 +292,10 @@ function MainAppContent() {
             once the first paint is done (same-height placeholders hold their place,
             so nothing moves). Each chapter drives the vessel stage. */}
         <Opening params={params} result={result} onExplore={() => scrollToSection('problem')} onModel={() => scrollToSection('simulator')} />
-        {warm ? (
-          <>
-            <ProblemChapter params={params} />
-            <VesselChapter params={params} presetId={presetId} />
-            <RetrofitChapter params={params} result={result} />
-            <MechanismChapter params={params} result={result} />
-          </>
-        ) : (
-          <>
-            <section id="problem" aria-label="The maritime problem" className="story-pin h-[400vh] max-sm:h-[330vh]" />
-            <section id="vessel" aria-label="The vessel and its fuel bill" className="story-pin h-[300vh] max-sm:h-[240vh]" />
-            <section id="retrofit" aria-label="The retrofit and the money gap" className="story-pin h-[440vh] max-sm:h-[360vh]" />
-            <section id="how-it-works" aria-label="How pay-as-you-save works in six steps" className="story-pin h-[560vh] max-sm:h-[440vh]" />
-          </>
-        )}
+        {storyCount > 0 ? <ProblemChapter params={params} /> : <section id="problem" aria-label="The maritime problem" className="story-pin h-[400vh] max-sm:h-[330vh]" />}
+        {storyCount > 1 ? <VesselChapter params={params} presetId={presetId} /> : <section id="vessel" aria-label="The vessel and its fuel bill" className="story-pin h-[300vh] max-sm:h-[240vh]" />}
+        {storyCount > 2 ? <RetrofitChapter params={params} result={result} /> : <section id="retrofit" aria-label="The retrofit and the money gap" className="story-pin h-[440vh] max-sm:h-[360vh]" />}
+        {storyCount > 3 ? <MechanismChapter params={params} result={result} /> : <section id="how-it-works" aria-label="How pay-as-you-save works in six steps" className="story-pin h-[560vh] max-sm:h-[440vh]" />}
 
         {sections && (
           <>

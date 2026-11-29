@@ -5,6 +5,7 @@ import { FeetFacts } from './feet/FeetFacts';
 import { FeetEvidence } from './feet/FeetEvidence';
 import { FeetVsShiploop } from './feet/FeetVsShiploop';
 import { SectionShell, SubHeading } from './ui/kit';
+import { Deferred } from './ux/Deferred';
 
 interface FeetBenchmarkProps {
   isPresentationMode?: boolean;
@@ -26,10 +27,12 @@ export const FeetBenchmark: React.FC<FeetBenchmarkProps> = () => (
   >
     <FeetFacts />
     <div className="mt-10"><FeetJourney /></div>
+    <Deferred minHeight={1500} timeout={1400}>
     <div className="mt-12">
       <SubHeading eyebrow="Evidence" title="Proof that savings can be measured — and how far adoption has to go" />
       <div className="mt-5"><FeetEvidence /></div>
     </div>
     <div className="mt-14"><FeetVsShiploop /></div>
+    </Deferred>
   </SectionShell>
 );

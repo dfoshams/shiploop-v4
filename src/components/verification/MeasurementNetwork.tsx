@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { gsap } from '../../motion/gsap';
+import { useGsap } from '../../motion/useGsap';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SourceButton } from '../SourceButton';
 import { StatusBadge, EASE } from '../ui/kit';
@@ -25,6 +27,20 @@ const LEVELS = [
 export const MeasurementNetwork: React.FC = () => {
   const reduce = useReducedMotion();
   const [sel, setSel] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  // On entry: conditions connect one by one to the baseline comparison, then to the verifier;
+  // a marker then climbs the four evidence levels and settles on "modelled" — where this site is.
+  useGsap(root, reduced => {
+    if (reduced) return;
+    const tl = gsap.timeline({ delay: 0.15 });
+    tl.from('[data-net-node]', { opacity: 0, scale: 0.4, transformOrigin: '50% 50%', duration: 0.45, stagger: 0.07 })
+      .fromTo('[data-net-line]', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.6, stagger: 0.07, ease: 'power2.inOut' }, '-=0.4')
+      .from('[data-net-box]', { opacity: 0, x: -14, duration: 0.5, stagger: 0.25 }, '-=0.3');
+    const ladder = gsap.timeline({ delay: 1.6 });
+    ladder.from('[data-level]', { opacity: 0, y: 18, duration: 0.5, stagger: 0.14 })
+      .fromTo('[data-level-marker]', { left: '0%' }, { left: '100%', duration: 1.6, ease: 'power2.inOut' })
+      .to('[data-level-marker]', { left: '0%', duration: 1.1, ease: 'power3.inOut', delay: 0.4 });
+  });
   const v = VARIABLES[sel];
   const n = VARIABLES.length;
   // node positions on a half-ring feeding the comparison on the right
@@ -34,7 +50,7 @@ export const MeasurementNetwork: React.FC = () => {
   });
 
   return (
-    <div className="ui-card">
+    <div ref={root} className="ui-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
           <h3 className="ui-subtitle">Why operating conditions matter</h3>
@@ -50,23 +66,23 @@ export const MeasurementNetwork: React.FC = () => {
               <linearGradient id="mn-line" x1="0" x2="1"><stop offset="0" stopColor="#22d3ee" stopOpacity="0.15" /><stop offset="1" stopColor="#22d3ee" stopOpacity="0.8" /></linearGradient>
             </defs>
             {pos.map((p, i) => (
-              <path key={i} d={`M${p.x} ${p.y} C ${p.x + 80} ${p.y}, 380 200, 430 200`} fill="none"
+              <path key={i} data-net-line d={`M${p.x} ${p.y} C ${p.x + 80} ${p.y}, 380 200, 430 200`} fill="none"
                 stroke={i === sel ? 'url(#mn-line)' : 'rgb(148 163 184 / 0.22)'} strokeWidth={i === sel ? 2.2 : 1.2}
                 strokeDasharray={i === sel ? '6 6' : undefined} className={i === sel && !reduce ? 'mn-flow' : undefined} />
             ))}
              <path d="M502 200 L 560 200" stroke="url(#mn-line)" strokeWidth="2" strokeDasharray="6 6" className={reduce ? undefined : 'mn-flow'} />
-            <g>
+            <g data-net-box>
               <rect x="430" y="168" width="72" height="64" rx="12" fill="#0a1527" stroke="#22d3ee" strokeOpacity="0.6" />
               <text x="466" y="196" textAnchor="middle" className="mn-t">Baseline</text>
               <text x="466" y="212" textAnchor="middle" className="mn-t">comparison</text>
             </g>
-            <g>
+            <g data-net-box>
               <rect x="560" y="168" width="94" height="64" rx="12" fill="#0b1f1a" stroke="#34d399" strokeOpacity="0.7" />
               <text x="607" y="196" textAnchor="middle" className="mn-t">Independent</text>
               <text x="607" y="212" textAnchor="middle" className="mn-t">verification</text>
             </g>
             {pos.map((p, i) => (
-              <g key={VARIABLES[i].key} className="mn-node" onClick={() => setSel(i)} role="presentation">
+              <g key={VARIABLES[i].key} data-net-node className="mn-node" onClick={() => setSel(i)} role="presentation">
                 <circle cx={p.x} cy={p.y} r={i === sel ? 9 : 6} fill={i === sel ? '#22d3ee' : '#0a1527'} stroke="#22d3ee" strokeOpacity={i === sel ? 1 : 0.5} />
                 <text x={p.x - 16} y={p.y + 4} textAnchor="end" className={`mn-l ${i === sel ? 'is-active' : ''}`}>{VARIABLES[i].label}</text>
               </g>
@@ -100,9 +116,10 @@ export const MeasurementNetwork: React.FC = () => {
 
       <div className="mt-8">
         <h4 className="ui-card-title">Four levels of a saving</h4>
-        <ol className="levels mt-3">
+        <div className="levels-rail mt-3" data-levels aria-hidden><span className="levels-rail-line" /><span className="levels-marker" data-level-marker /></div>
+        <ol className="levels mt-2">
           {LEVELS.map((l, i) => (
-            <li key={l.key} className={`level ${l.here ? 'is-here' : ''}`}>
+            <li key={l.key} data-level className={`level ${l.here ? 'is-here' : ''}`}>
               <span className="level-n font-mono">{i + 1}</span>
               <div>
                 <div className="flex flex-wrap items-center gap-2"><span className="level-t">{l.label}</span>{l.here && <span className="calc-tag is-input">What this site shows</span>}</div>

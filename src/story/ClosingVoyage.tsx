@@ -9,6 +9,9 @@ import { MERGED_LINES } from '../data/storyGuide';
 import { Beat, Kicker, usePinProgress, useStageFrames } from './kit';
 import { Magnetic } from './Magnetic';
 import { useProgressRange } from '../components/ux/useProgressRange';
+import { gsap, SplitText } from '../motion/gsap';
+import { useGsap } from '../motion/useGsap';
+import { SCRUB } from '../motion/tokens';
 import { AnimatedNumber } from '../components/ux/AnimatedNumber';
 
 /* The finale circles the ship (orbit) as night gives way to dawn; the retrofit is in service, so the exhaust is
@@ -37,6 +40,20 @@ export const ClosingVoyage: React.FC<{
   const reduce = useReducedMotion();
   const p = usePinProgress(ref);
   useStageFrames(ref, 'closing', FRAMES);
+  const finaleRef = useRef<HTMLHeadingElement>(null);
+  // The final headline assembles letter by letter as the visitor scrolls (GSAP SplitText, scrubbed)
+  useGsap(finaleRef, reduced => {
+    const section = ref.current;
+    if (reduced || !section || !finaleRef.current) return;
+    const split = SplitText.create(finaleRef.current, { type: 'lines,chars', mask: 'lines' });
+    const at = (f: number) => () => `top+=${Math.max(1, section.offsetHeight - window.innerHeight) * f} top`;
+    gsap.from(split.chars, { yPercent: 115, rotate: 6, opacity: 0, stagger: 0.012, ease: 'power3.out', scrollTrigger: { trigger: section, start: at(0.785), end: at(0.9), scrub: SCRUB } });
+    const word = section.querySelector('.brand-reveal-word');
+    if (word) {
+      const w = SplitText.create(word, { type: 'chars', aria: 'hidden' });
+      gsap.from(w.chars, { opacity: 0, yPercent: 70, stagger: { each: 0.05, from: 'center' }, ease: 'expo.out', scrollTrigger: { trigger: section, start: at(0.92), end: at(0.975), scrub: SCRUB } });
+    }
+  }, []);
   const dataLabel = useProgressRange(p, [0.3, 0.35, 0.5, 0.55], [0, 1, 1, 0]);
   const glowLabel = useProgressRange(p, [0.42, 0.47, 0.6, 0.64], [0, 1, 1, 0]);
 
@@ -94,8 +111,8 @@ export const ClosingVoyage: React.FC<{
         </Beat>
 
         <Beat p={p} from={0.76} to={1} className="beat-center finale" interactive>
-          <h2 className="display-finale" aria-label={CLOSING.finale.join(' ')}>
-            {CLOSING.finale.map((l, i) => <FinaleLine key={l} p={p} i={i} text={l} reduce={!!reduce} />)}
+          <h2 ref={finaleRef} className="display-finale">
+            {CLOSING.finale.map((l, i) => <span key={l} className={`block ${i === 2 ? 'finale-accent' : ''}`}>{l}</span>)}
           </h2>
           <Signoff p={p} />
           <BrandReveal p={p} />
@@ -156,7 +173,8 @@ const BrandReveal: React.FC<{ p: P }> = ({ p }) => {
   return (
     <motion.div style={{ opacity: o }} className="brand-reveal">
       <span className="hero-mark hero-mark-lg" aria-hidden><span /></span>
-      <motion.span style={{ letterSpacing }} className="brand-reveal-word">SHIP<span>LOOP</span></motion.span>
+      <span className="sr-only">SHIPLOOP</span>
+      <motion.span style={{ letterSpacing }} className="brand-reveal-word" aria-hidden>SHIP<span>LOOP</span></motion.span>
       <span className="brand-reveal-tag">Finance the transition · from the energy it saves</span>
     </motion.div>
   );
