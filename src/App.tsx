@@ -13,6 +13,7 @@ import { ChapterIntro } from './components/ux/ChapterIntro';
 import { Reveal } from './components/ux/Reveal';
 import { ScrollProgress } from './components/ux/ScrollProgress';
 import { VesselStage } from './stage/VesselStage';
+import { stageModel } from './stage/director';
 import { Opening } from './story/Opening';
 import { ProblemChapter } from './story/ProblemChapter';
 import { VesselChapter } from './story/VesselChapter';
@@ -72,6 +73,8 @@ function MainAppContent() {
 
   // Live real-time financial simulation calculations
   const result = calculateSimulation(params);
+  // The 3D exhaust after retrofit is reduced exactly in proportion to the modelled fuel saving
+  stageModel.reduction = params.annualFuelConsumption > 0 ? Math.min(1, result.annualFuelSavedTonnes / params.annualFuelConsumption) : 0;
 
   const [sections, setSections] = useState<Sections | null>(null);
   const [mountedCount, setMountedCount] = useState(0);

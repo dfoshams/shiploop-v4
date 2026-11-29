@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, type MotionValue } from 'motion/react';
 import { createPortal } from 'react-dom';
-import { anchors, director, type StageState } from './director';
+import { anchors, director, stageModel, type StageState } from './director';
 import type { StageScene, Quality } from './scene/createScene';
 import { RealisticShip } from '../components/ux/RealisticShip';
 
@@ -58,13 +58,14 @@ function pickQuality(): Quality {
   const lowMem = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
   const low = coarse || small || lowMem;
   return low
-    ? { tier: 'low', dpr: Math.min(window.devicePixelRatio || 1, 1.25), oceanSeg: 150, smoke: 46, wind: false, cloudOctaves: 2 }
-    : { tier: 'high', dpr: Math.min(window.devicePixelRatio || 1, 1.75), oceanSeg: 300, smoke: 110, wind: true, cloudOctaves: 4 };
+    ? { tier: 'low', shadows: false, dpr: Math.min(window.devicePixelRatio || 1, 1.25), oceanSeg: 170, smoke: 46, wind: false, cloudOctaves: 2 }
+    : { tier: 'high', shadows: true, dpr: Math.min(window.devicePixelRatio || 1, 1.75), oceanSeg: 320, smoke: 110, wind: true, cloudOctaves: 4 };
 }
 
 const sameState = (a: StageState | null, b: StageState) =>
   !!a && a.mood === b.mood && a.rotors === b.rotors && a.smoke === b.smoke && a.ring === b.ring && a.ringStep === b.ringStep &&
-  a.wind === b.wind && a.opacity === b.opacity && a.glow === b.glow && a.cam.join() === b.cam.join() && a.target.join() === b.target.join();
+  a.wind === b.wind && a.opacity === b.opacity && a.glow === b.glow && a.ghost === b.ghost && a.retrofit === b.retrofit && a.orbit === b.orbit &&
+  a.cam.join() === b.cam.join() && a.target.join() === b.target.join();
 
 export const VesselStage: React.FC<{ reduced: boolean }> = ({ reduced }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -160,7 +161,7 @@ export const VesselStage: React.FC<{ reduced: boolean }> = ({ reduced }) => {
       pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5);
       const parallax = Math.max(0, 1 - window.scrollY / Math.max(1, window.innerHeight));
       const t0 = performance.now();
-      scene.frame(s, dt, { time, pointer: { x: pointer.x * parallax, y: pointer.y * parallax }, snap: needsSnap || reduced, frozen: reduced });
+      scene.frame(s, dt, { reduction: stageModel.reduction, time, pointer: { x: pointer.x * parallax, y: pointer.y * parallax }, snap: needsSnap || reduced, frozen: reduced });
       // Adaptive quality: a sustained slow GPU first drops resolution, then falls back to the static stage
       if (!reduced && visibleFrames >= 3) {
         const cost = performance.now() - t0;

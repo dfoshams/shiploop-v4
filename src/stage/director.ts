@@ -27,6 +27,9 @@ export interface StageState {
   opacity: number;    // whole-stage opacity 0–1
   glow: number;       // efficiency glow along the hull 0–1 (closing)
   drift: number;      // slow automatic camera drift 0–1
+  ghost: number;      // translucent preview of the rotors (opening) 0–1
+  retrofit: number;   // 0 baseline · 1 retrofit in service (exhaust scales with the modelled fuel saving)
+  orbit: number;      // finale: degrees the camera has circled the ship
 }
 
 export type StageFrame = { at: number; state: Partial<StageState> };
@@ -47,6 +50,9 @@ export const BASE_STATE: StageState = {
   opacity: 1,
   glow: 0,
   drift: 1,
+  ghost: 0,
+  retrofit: 0,
+  orbit: 0,
 };
 
 interface Registration {
@@ -61,7 +67,7 @@ interface Measured { y: number; state: StageState; key: string }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const NUM_KEYS: (keyof StageState)[] = ['fov', 'mood', 'rotors', 'spin', 'smoke', 'ring', 'ringStep', 'wind', 'speed', 'opacity', 'glow', 'drift'];
+const NUM_KEYS: (keyof StageState)[] = ['fov', 'mood', 'rotors', 'spin', 'smoke', 'ring', 'ringStep', 'wind', 'speed', 'opacity', 'glow', 'drift', 'ghost', 'retrofit', 'orbit'];
 
 function blend(a: StageState, b: StageState, t: number): StageState {
   const out = { ...a, cam: [0, 0, 0] as Vec3, target: [0, 0, 0] as Vec3 };
@@ -143,6 +149,9 @@ class Director {
 }
 
 export const director = new Director();
+
+/** Live figures from the calculator that the 3D scene must respect (e.g. exhaust after retrofit). */
+export const stageModel = { reduction: 0.075 };
 
 /* ── Anchors: DOM labels pinned to points on the 3D vessel ─────────────── */
 

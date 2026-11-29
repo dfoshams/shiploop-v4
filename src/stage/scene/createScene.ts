@@ -5,6 +5,7 @@ import type { StageState } from '../director';
 
 export interface Quality {
   tier: 'high' | 'low';
+  shadows: boolean;
   dpr: number;
   oceanSeg: number;
   smoke: number;
@@ -13,6 +14,7 @@ export interface Quality {
 }
 
 export interface FrameOptions {
+  reduction: number; // modelled fuel reduction (fraction), from the live calculator
   time: number;
   pointer: { x: number; y: number };
   snap: boolean;
@@ -76,11 +78,46 @@ function mood(m: number): Mood {
 
 /** Same four Gerstner waves as the ocean shader: dir.x, dir.z, steepness, wavelength. */
 const WAVES: [number, number, number, number][] = [
-  [1.0, 0.25, 0.07, 140],
-  [0.6, 1.0, 0.08, 75],
-  [-0.3, 1.0, 0.09, 38],
-  [0.95, -0.45, 0.1, 19],
+  [1.0, 0.25, 0.065, 150],
+  [0.6, 1.0, 0.075, 88],
+  [-0.3, 1.0, 0.085, 46],
+  [0.95, -0.45, 0.08, 26],
 ];
+
+/** A tiling ripple normal map: integer wave vectors keep it seamless; 1/|k| amplitudes give a natural spectrum. */
+function rippleTexture(size: number) {
+  const h = new Float32Array(size * size);
+  const waves: [number, number, number, number][] = [];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 34; i++) {
+    const kx = Math.round((rnd() * 2 - 1) * 14), ky = Math.round((rnd() * 2 - 1) * 14);
+    if (!kx && !ky) continue;
+    waves.push([kx, ky, rnd() * Math.PI * 2, 1 / Math.pow(Math.hypot(kx, ky), 1.25)]);
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let v = 0;
+    for (const [kx, ky, ph, a] of waves) v += a * Math.sin(((kx * x + ky * y) / size) * Math.PI * 2 + ph);
+    h[y * size + x] = v;
+  }
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x;
+    const dx = h[y * size + ((x + 1) % size)] - h[y * size + ((x - 1 + size) % size)];
+    const dy = h[((y + 1) % size) * size + x] - h[((y - 1 + size) % size) * size + x];
+    data[i * 4] = Math.max(0, Math.min(255, 128 - dx * 70));
+    data[i * 4 + 1] = Math.max(0, Math.min(255, 128 - dy * 70));
+    data[i * 4 + 2] = 255; data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 function waveHeight(x: number, z: number, t: number, shift: number, calm: number) {
   let y = 0;
@@ -124,21 +161,30 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
   const OCEAN_SIZE = 3600;
   const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, q.oceanSeg, q.oceanSeg);
   oceanGeo.rotateX(-Math.PI / 2);
+  // concentrate vertices near the camera (≈1 m spacing at the centre, ≈18 m at the rim)
+  {
+    const p = oceanGeo.attributes.position as THREE.BufferAttribute;
+    const half = OCEAN_SIZE / 2;
+    const warp = (v: number) => Math.sign(v) * Math.pow(Math.abs(v) / half, 1.5) * half;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, warp(p.getX(i)), 0, warp(p.getZ(i)));
+  }
+  const ripple = rippleTexture(q.tier === 'high' ? 256 : 128);
   const oceanUniforms = {
     ...skyUniforms,
     uShift: { value: 0 },
     uWaves: { value: WAVES.map(w => new THREE.Vector4(...w)) },
     uCalm: { value: 1 },
     uDeep: { value: new THREE.Color() }, uScatter: { value: new THREE.Color() }, uFoamTint: { value: new THREE.Color() },
-    uFog: { value: 0.0006 }, uSpeed: { value: 1 }, uDetail: { value: q.tier === 'high' ? 1 : 0.7 }, uSunPower: { value: 900 },
+    uFog: { value: 0.0006 }, uSpeed: { value: 1 }, uDetail: { value: q.tier === 'high' ? 1 : 0.75 }, uSunPower: { value: 900 },
+    uRipple: { value: ripple },
   };
   const ocean = new THREE.Mesh(oceanGeo, new THREE.ShaderMaterial({ vertexShader: OCEAN_VERT, fragmentShader: OCEAN_FRAG, uniforms: oceanUniforms, fog: false }));
   ocean.frustumCulled = false;
   scene.add(ocean);
-  const oceanStep = OCEAN_SIZE / q.oceanSeg;
+  const oceanStep = 2;
 
   /* ── Vessel ──────────────────────────────────────────── */
-  const vessel = buildVessel();
+  const vessel = buildVessel(q.tier);
   scene.add(vessel.group);
 
   /* ── Lights + environment ────────────────────────────── */
@@ -146,18 +192,34 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   scene.add(sun, sun.target);
+  if (q.shadows) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -132; sc.right = 132; sc.top = 80; sc.bottom = -80; sc.near = 50; sc.far = 1100;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.06;
+  }
+  // one environment map per mood (dusk · blue hour · dawn), swapped as the mood passes between them
   const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMaps: THREE.Texture[] = [];
   {
-    const m = mood(0.8);
-    skyUniforms.uZenith.value.copy(m.zenith); skyUniforms.uMid.value.copy(m.mid); skyUniforms.uHorizon.value.copy(m.horizon);
-    skyUniforms.uSunColor.value.copy(m.sun); skyUniforms.uSunDir.value.copy(m.sunDir);
     const envScene = new THREE.Scene();
-    const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: { ...skyUniforms, uStars: { value: 0 }, uClouds: { value: 0 } }, side: THREE.BackSide, depthWrite: false }));
+    const envUniforms = { ...skyUniforms, uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uStars: { value: 0 }, uClouds: { value: 0 } };
+    const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: envUniforms, side: THREE.BackSide, depthWrite: false }));
     envScene.add(envSky);
-    const rt = pmrem.fromScene(envScene, 0, 0.1, 400);
-    scene.environment = rt.texture;
+    const moods = q.tier === 'high' ? [0.15, 1, 1.9] : [0.9];
+    for (const mv of moods) {
+      const m = mood(mv);
+      envUniforms.uZenith.value.copy(m.zenith); envUniforms.uMid.value.copy(m.mid); envUniforms.uHorizon.value.copy(m.horizon);
+      envUniforms.uSunColor.value.copy(m.sun); envUniforms.uSunDir.value.copy(m.sunDir); envUniforms.uSunGlow.value = m.glow;
+      envMaps.push(pmrem.fromScene(envScene, 0, 0.1, 400).texture);
+    }
     envSky.geometry.dispose();
     (envSky.material as THREE.Material).dispose();
+    scene.environment = envMaps[0];
   }
 
   /* ── Exhaust ─────────────────────────────────────────── */
@@ -263,6 +325,9 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
     hemi.color.copy(m.hemiSky); hemi.groundColor.copy(m.hemiGround); hemi.intensity = m.hemiI;
     sun.color.copy(m.sun); sun.intensity = m.sunI;
     sun.position.copy(m.sunDir).multiplyScalar(500);
+    sun.target.position.set(0, 0, 0);
+    const envIdx = envMaps.length === 3 ? (s.mood < 0.55 ? 0 : s.mood < 1.5 ? 1 : 2) : 0;
+    if (scene.environment !== envMaps[envIdx]) scene.environment = envMaps[envIdx];
     renderer.toneMappingExposure = m.exposure;
     vessel.windows.emissiveIntensity = 0.28 * m.lights;
     vessel.navLights.forEach(l => { (l.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.clamp(m.lights * 1.2, 0, 1); });
@@ -286,11 +351,16 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
     const ease = r * r * (3 - 2 * r);
     if (!o.frozen) rotorAngle += dt * s.spin * 3.4;
     vessel.rotors.forEach((g, i) => {
-      const local = THREE.MathUtils.clamp(ease * 1.6 - i * 0.2, 0, 1);
+      // installed one after another: the foundation lands, then the rotor rises out of it
+      const local = THREE.MathUtils.clamp(ease * 1.75 - i * 0.25, 0, 1);
       g.visible = local > 0.002;
       g.scale.set(1, Math.max(0.001, local), 1);
-      g.rotation.y = rotorAngle + i * 0.9;
+      g.children[0].rotation.y = rotorAngle * (1 + i * 0.04) + i * 0.9;
     });
+    // radar scanners turn (≈ 24 rpm and 16 rpm, slowed for the eye)
+    if (!o.frozen) { vessel.radars[0].rotation.y += dt * 1.6; vessel.radars[1].rotation.y -= dt * 1.1; }
+    vessel.ghost.mat.opacity = 0.32 * s.ghost;
+    vessel.ghost.group.visible = s.ghost > 0.01;
     (vessel.rotors[0].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.emissiveIntensity = 0.12 * s.glow;
     vessel.glow.opacity = 0.85 * s.glow;
 
@@ -298,7 +368,8 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
     tmp.copy(vessel.funnelTop).applyMatrix4(vessel.group.matrixWorld);
     smokeUniforms.uOrigin.value.copy(tmp);
     smokeUniforms.uTime.value = t;
-    smokeUniforms.uSmoke.value = s.smoke;
+    // exhaust follows the model: after the retrofit it is reduced in proportion to the modelled fuel saving
+    smokeUniforms.uSmoke.value = s.smoke * (1 - THREE.MathUtils.clamp(s.retrofit, 0, 1) * o.reduction);
     smokeUniforms.uTint.value.copy(m.smokeTint);
     smokeUniforms.uLight.value.copy(m.sun).multiplyScalar(0.6).add(m.hemiSky.clone().multiplyScalar(0.4));
     smoke.visible = s.smoke > 0.01;
@@ -320,6 +391,13 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
       const g = 1.05 / aspect - 1;
       desiredPos.sub(desiredTarget).multiplyScalar(1 + g * 0.6).add(desiredTarget);
       f += g * 7;
+    }
+    if (s.orbit) {
+      // finale: circle the ship around its vertical axis
+      const ang = THREE.MathUtils.degToRad(s.orbit);
+      const dx = desiredPos.x - desiredTarget.x, dz = desiredPos.z - desiredTarget.z;
+      desiredPos.x = desiredTarget.x + dx * Math.cos(ang) - dz * Math.sin(ang);
+      desiredPos.z = desiredTarget.z + dx * Math.sin(ang) + dz * Math.cos(ang);
     }
     if (!o.frozen && s.drift > 0) {
       desiredPos.x += Math.sin(t * 0.07) * 7 * s.drift;
@@ -365,7 +443,8 @@ export function createScene(canvas: HTMLCanvasElement, q: Quality): StageScene {
       const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
       if (Array.isArray(mat)) mat.forEach(x => x.dispose()); else mat?.dispose();
     });
-    scene.environment?.dispose();
+    envMaps.forEach(e => e.dispose());
+    ripple.dispose();
     pmrem.dispose();
     renderer.dispose();
   };
