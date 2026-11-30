@@ -23,7 +23,7 @@ export const ENGINE_FRAMES: StageFrame[] = [
 export const EngineStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const ref = useRef<HTMLDivElement>(null);
   useStageFrames(ref, 'engine', ENGINE_FRAMES, 'pass');
-  return <div ref={ref} className="engine-wrap">{children}</div>;
+  return <div ref={ref} className="engine-wrap" data-stops="0" data-chapter="how-it-works">{children}</div>;
 };
 
 /**
@@ -52,7 +52,7 @@ export const Handoff: React.FC<{ params: SimulationParams }> = ({ params }) => {
     : chips.map((_, i) => [50 + (i - 2) * 17, 80]);
 
   return (
-    <section ref={ref} id="handoff" aria-label="From the vessel to the calculator" className="story-pin h-[210vh] max-sm:h-[180vh]">
+    <section ref={ref} id="handoff" data-stops="0,0.75" data-chapter="voyage" aria-label="From the vessel to the calculator" className="story-pin h-[210vh] max-sm:h-[180vh]">
       <div className="story-sticky">
         <div className="handoff-glow" aria-hidden />
         <Beat p={p} from={0} to={1} className="beat-top-center">

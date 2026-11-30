@@ -44,7 +44,7 @@ export const MechanismChapter: React.FC<{ params: SimulationParams; result: Simu
   const step = steps[active];
 
   return (
-    <section ref={ref} id="how-it-works" aria-label="How pay-as-you-save works in six steps" className="story-pin h-[560vh] max-sm:h-[440vh]">
+    <section ref={ref} id="how-it-works" data-stops="0,0.133,0.28,0.427,0.573,0.72,0.867" aria-label="How pay-as-you-save works in six steps" className="story-pin h-[560vh] max-sm:h-[440vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
         <motion.div style={{ opacity: titleOpacity }} className="beat beat-left mech-panel">

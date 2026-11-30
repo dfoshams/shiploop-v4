@@ -5,7 +5,7 @@ import type { SimulationParams, SimulationResult } from '../types';
 import type { StageFrame } from '../stage/director';
 import { StageLabel } from '../stage/VesselStage';
 import { CLOSING } from '../data/storyContent';
-import { MERGED_LINES } from '../data/storyGuide';
+import { MERGED_LINES, chapterNum } from '../data/storyGuide';
 import { Beat, Kicker, usePinProgress, useStageFrames } from './kit';
 import { Magnetic } from './Magnetic';
 import { useProgressRange } from '../components/ux/useProgressRange';
@@ -58,12 +58,12 @@ export const ClosingVoyage: React.FC<{
   const glowLabel = useProgressRange(p, [0.42, 0.47, 0.6, 0.64], [0, 1, 1, 0]);
 
   return (
-    <section ref={ref} id="closing" aria-label="A better tomorrow starts at sea" className="story-pin closing-pin h-[620vh] max-sm:h-[520vh]">
+    <section ref={ref} id="closing" data-stops="0.1,0.28,0.47,0.67,0.9" aria-label="A better tomorrow starts at sea" className="story-pin closing-pin h-[620vh] max-sm:h-[520vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
 
         <Beat p={p} from={0.04} to={0.2} className="beat-left">
-          <Kicker num="16">Finale</Kicker>
+          <Kicker num={chapterNum('closing')}>Finale</Kicker>
           <h2 className="display-lg mt-5">{CLOSING.opening}</h2>
           <p className="story-body mt-5 text-[1.05rem]">{CLOSING.today}</p>
           <ul className="closing-tags mt-5">

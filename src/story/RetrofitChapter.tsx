@@ -35,7 +35,7 @@ export const RetrofitChapter: React.FC<{ params: SimulationParams; result: Simul
   const steps = insightSteps(params, result);
 
   return (
-    <section ref={ref} id="retrofit" aria-label="The retrofit and the money gap" className="story-pin h-[440vh] max-sm:h-[360vh]">
+    <section ref={ref} id="retrofit" data-stops="0,0.38,0.74,0.9" aria-label="The retrofit and the money gap" className="story-pin h-[440vh] max-sm:h-[360vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
         <SceneMeter p={p} steps={['question', 'rotors', 'gap', 'reveal']} />

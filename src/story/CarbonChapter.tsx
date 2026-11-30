@@ -7,6 +7,7 @@ import { StageLabel } from '../stage/VesselStage';
 import { SourceButton } from '../components/SourceButton';
 import { Beat, Kicker, usePinProgress, useStageFrames } from './kit';
 import { useProgressRange } from '../components/ux/useProgressRange';
+import { chapterNum } from '../data/storyGuide';
 
 /* Baseline exhaust beside the funnel → rotors installed → in service, exhaust lightened by exactly the modelled
    share → the light opens up into morning. The stage fades in from, and back out to, the product surfaces. */
@@ -40,12 +41,12 @@ export const CarbonChapter: React.FC<{ params: SimulationParams; result: Simulat
   const counted = useTransform(useProgressRange(p, [0.64, 0.8], [0, 1]), v => `${int(result.emissionsAvoidedCO2eTonnes * v)} t`);
 
   return (
-    <section ref={ref} id="carbon" aria-label="Carbon impact: baseline and modelled retrofit" className="story-pin h-[380vh] max-sm:h-[320vh]">
+    <section ref={ref} id="carbon" data-stops="0.15,0.46,0.85" aria-label="Carbon impact: baseline and modelled retrofit" className="story-pin h-[380vh] max-sm:h-[320vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
 
         <Beat p={p} from={0.03} to={0.32} className="beat-left" interactive>
-          <Kicker num="08">Carbon impact</Kicker>
+          <Kicker num={chapterNum('carbon')}>Carbon impact</Kicker>
           <h2 className="display-lg mt-5">The baseline: the ship as it runs today.</h2>
           <dl className="carbon-figs mt-6">
             <div><dt>Fuel burned</dt><dd>{int(params.annualFuelConsumption)} t / yr</dd></div>

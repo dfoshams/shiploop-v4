@@ -35,7 +35,7 @@ export const VesselChapter: React.FC<{ params: SimulationParams; presetId: strin
   ];
 
   return (
-    <section ref={ref} id="vessel" aria-label="The vessel and its fuel bill" className="story-pin h-[300vh] max-sm:h-[240vh]">
+    <section ref={ref} id="vessel" data-stops="0,0.55" aria-label="The vessel and its fuel bill" className="story-pin h-[300vh] max-sm:h-[240vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
         <Beat p={p} from={0} to={1} className="beat-left beat-left-tall" interactive>

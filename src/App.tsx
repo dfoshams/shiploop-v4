@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, startTransition } from 'react';
+import React, { useState, useEffect, useRef, useCallback, startTransition, Suspense, lazy } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { SourceDrawer } from './components/SourceDrawer';
@@ -22,9 +22,13 @@ import { MechanismChapter } from './story/MechanismChapter';
 import { EngineStage, Handoff } from './story/Handoff';
 import { CursorRing } from './story/CursorRing';
 import { CarbonChapter } from './story/CarbonChapter';
-import { ChapterDock } from './components/ux/ChapterDock';
+import { ArrowNav, stepStop, useSwipeNav } from './nav/ArrowNav';
+import { ErrorBoundary } from './components/ux/ErrorBoundary';
+import { handleSpace } from './nav/spaceTargets';
+import { cancelGlide } from './nav/glide';
+import type { VoyageLink } from './voyage/VoyageChapter';
 import { GlossaryDrawer } from './components/ux/GlossaryDrawer';
-import { isInteractiveTarget, otherDialogOpen } from './components/ux/keyboard';
+import { isActivationKey, isInteractiveTarget, otherDialogOpen } from './components/ux/keyboard';
 
 const SECTION_IDS = CHAPTERS.map(c => c.id);
 const TOTAL = Number(CHAPTERS[CHAPTERS.length - 1].num); // last chapter number (00 = welcome)
@@ -40,8 +44,11 @@ type Sections = typeof import('./sections');
 let sectionsPromise: Promise<Sections> | null = null;
 const loadSections = () => (sectionsPromise ??= import('./sections'));
 
+/* The voyage chapter (map, routes, voyage model) is its own chunk; MapLibre loads only near it. */
+const VoyageChapter = lazy(() => import('./voyage/VoyageChapter'));
+
 const LAZY_CHAPTERS = [
-  'engine', 'simulator', 'waterfall', 'charter', 'carbon', 'feet', 'india', 'ecosystem', 'scale',
+  'engine', 'voyage', 'simulator', 'waterfall', 'charter', 'carbon', 'feet', 'india', 'ecosystem', 'scale',
   'verification', 'risk', 'sources', 'closing',
 ];
 
@@ -51,6 +58,23 @@ const nextSlot = (fn: () => void): (() => void) => {
   let timer = 0;
   const raf = requestAnimationFrame(() => { timer = window.setTimeout(fn, 0); });
   return () => { cancelAnimationFrame(raf); window.clearTimeout(timer); };
+};
+
+/**
+ * Renders its chapter once the visitor is within about two screens of it, so
+ * a heavy interactive chapter (the voyage map and panels) never competes with
+ * the first screens. A placeholder of similar height keeps the page in place.
+ */
+const NearMount: React.FC<{ id: string; className: string; label: string; children: React.ReactNode }> = ({ id, className, label, children }) => {
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: '200% 0px 200% 0px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  return near ? <>{children}</> : <section ref={ref} id={id} className={className} aria-label={label} />;
 };
 
 /** Chapter opener + animated section, in one call. */
@@ -63,6 +87,8 @@ const Chapter: React.FC<{ id: string; children: React.ReactNode }> = ({ id, chil
 
 function MainAppContent() {
   const [params, setParams] = useState<SimulationParams>(DEMO_DATA.defaultSimulationParams);
+  // Optional link from the voyage chapter: annual fuel and days at sea come from a year on the selected route.
+  const [voyageLink, setVoyageLink] = useState<{ link: VoyageLink; own: { annualFuelConsumption: number; operatingDays: number } } | null>(null);
   const [analysisOptions, setAnalysisOptions] = useState<AnalysisOptions>(DEFAULT_ANALYSIS);
   const [presetId, setPresetId] = useState('panamax-bulk');
   const [reportOpen, setReportOpen] = useState(false);
@@ -76,6 +102,22 @@ function MainAppContent() {
   const result = calculateSimulation(params);
   // The 3D exhaust after retrofit is reduced exactly in proportion to the modelled fuel saving
   stageModel.reduction = params.annualFuelConsumption > 0 ? Math.min(1, result.annualFuelSavedTonnes / params.annualFuelConsumption) : 0;
+
+  const onVoyageLink = useCallback((link: VoyageLink | null) => {
+    if (!link) {
+      if (voyageLink) setParams(p => ({ ...p, ...voyageLink.own }));
+      setVoyageLink(null);
+      return;
+    }
+    const own = voyageLink?.own ?? { annualFuelConsumption: params.annualFuelConsumption, operatingDays: params.operatingDays };
+    setVoyageLink({ link, own });
+    setParams(p => ({ ...p, annualFuelConsumption: link.annualFuelT, operatingDays: link.sailingDays }));
+  }, [voyageLink, params.annualFuelConsumption, params.operatingDays]);
+  // Editing annual fuel or days at sea in the calculator ends the link (the visitor's value wins)
+  useEffect(() => {
+    if (voyageLink && (params.annualFuelConsumption !== voyageLink.link.annualFuelT || params.operatingDays !== voyageLink.link.sailingDays)) setVoyageLink(null);
+  }, [params.annualFuelConsumption, params.operatingDays, voyageLink]);
+  const voyageBasis = voyageLink ? { ...params, ...voyageLink.own } : params;
 
   const [sections, setSections] = useState<Sections | null>(null);
   const [mountedCount, setMountedCount] = useState(0);
@@ -212,25 +254,29 @@ function MainAppContent() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  // Keyboard: P = present, Esc = exit, ↑/↓ or PgUp/PgDn = previous / next chapter
+  // Keyboard: ← / → = previous / next stop (chapters, and the beats inside the cinematic scenes);
+  // Space = play / pause the voyage when it is on screen; P = present; Esc = exit presentation.
+  // ↑ / ↓, PgUp / PgDn, Home / End and the wheel keep their native scrolling. Keys never act while
+  // typing, on a slider or select, inside a composite control (radio group, map) or with a dialog open.
+  const activeRef = useRef(activeSection);
+  activeRef.current = activeSection;
+  const step = useCallback((dir: 1 | -1) => stepStop(dir, reduceMotion, activeRef.current, scrollToSection), [reduceMotion, scrollToSection]);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isPresentationMode && !otherDialogOpen()) { setPresentation(false); return; }
       if (isInteractiveTarget(e) || otherDialogOpen()) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('.maplibregl-map, [data-arrow-local]')) return;
       if (e.key === 'p' || e.key === 'P') { setPresentation(!isPresentationMode); return; }
-      if (e.key === 'Escape' && isPresentationMode) { setPresentation(false); return; }
-      const i = SECTION_IDS.indexOf(activeSection);
-      if ((e.key === 'ArrowDown' || e.key === 'PageDown') && i < SECTION_IDS.length - 1) {
-        e.preventDefault();
-        scrollToSection(SECTION_IDS[i + 1]);
-      } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && i > 0) {
-        e.preventDefault();
-        scrollToSection(SECTION_IDS[i - 1]);
-      }
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); return; }
+      if (e.key === ' ' && !isActivationKey(e) && handleSpace()) { e.preventDefault(); cancelGlide(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSection, isPresentationMode, scrollToSection, setPresentation]);
+  }, [isPresentationMode, setPresentation, step]);
+  useSwipeNav(step, !isPresentationMode);
 
   // Track the active chapter: the last chapter whose opener (or section) has passed 40% of the screen.
   // A rAF-throttled scroll check is deterministic, even after long smooth-scroll jumps.
@@ -299,12 +345,17 @@ function MainAppContent() {
 
         {sections && (
           <>
-            {isMounted('engine') && (
-              <>
-                <EngineStage><sections.LoopEngine /></EngineStage>
-                <Handoff params={params} />
-              </>
+            {isMounted('engine') && <EngineStage><sections.LoopEngine /></EngineStage>}
+            {isMounted('voyage') && (
+              <NearMount id="voyage" className="voyage-slot" label="The voyage">
+              <ErrorBoundary fallback={<section id="voyage" aria-label="The voyage" className="px-6 py-24 text-center text-fg-muted">The voyage map could not be shown in this browser. The calculator below works as usual.</section>}>
+                <Suspense fallback={<section id="voyage" className="voyage-slot" aria-label="The voyage" />}>
+                  <VoyageChapter params={params} basisParams={voyageBasis} result={result} linked={!!voyageLink} onLink={onVoyageLink} />
+                </Suspense>
+              </ErrorBoundary>
+              </NearMount>
             )}
+            {isMounted('voyage') && <Handoff params={params} />}
 
             {/* Act II–IV · the model, financing and trust — opaque surfaces over a paused stage */}
             <div className="surface">
@@ -316,6 +367,12 @@ function MainAppContent() {
               </div>
               {isMounted('simulator') && (
                 <Chapter id="simulator">
+                  {voyageLink && (
+                    <div className="vp-calc-link" role="status">
+                      <span>Annual fuel ({voyageLink.link.annualFuelT.toLocaleString('en-IN')} t) and days at sea ({voyageLink.link.sailingDays}) come from a year on the voyage: {voyageLink.link.label}. Modelled — not measured.</span>
+                      <button type="button" className="vp-btn" onClick={() => onVoyageLink(null)}>Restore my values</button>
+                    </div>
+                  )}
                   <sections.VesselSimulator
                     params={params}
                     onParamsChange={setParams}
@@ -392,7 +449,7 @@ function MainAppContent() {
       {reportOpen && sections && (
         <sections.RetrofitReport params={params} options={analysisOptions} presetId={presetId} onClose={closeReport} />
       )}
-      <ChapterDock activeSection={activeSection} onNavigate={scrollToSection} hidden={isPresentationMode || activeSection === 'closing' || (narrow && activeSection === 'simulator')} />
+      <ArrowNav activeSection={activeSection} onNavigate={scrollToSection} reduced={reduceMotion} hidden={isPresentationMode || (narrow && (activeSection === 'simulator' || activeSection === 'voyage'))} />
 
       {allMounted && (
         <footer className="relative z-10 border-t border-line bg-ink-950 py-10 px-4 sm:px-8 text-[13px] font-sans text-fg-muted">

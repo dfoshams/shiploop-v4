@@ -34,7 +34,7 @@ export const ProblemChapter: React.FC<{ params: SimulationParams }> = ({ params 
   const burnText = useTransform(burnCounter, v => `${fmt(Math.max(0, v))} t`);
 
   return (
-    <section ref={ref} id="problem" aria-label="The maritime problem" className="story-pin h-[400vh] max-sm:h-[330vh]">
+    <section ref={ref} id="problem" data-stops="0,0.32,0.53,0.82" aria-label="The maritime problem" className="story-pin h-[400vh] max-sm:h-[330vh]">
       <div className="story-sticky">
         <div className="scene-scrim scene-scrim-left" aria-hidden />
         <SceneMeter p={p} steps={['voyage', 'fuel', 'cost', 'barriers']} />

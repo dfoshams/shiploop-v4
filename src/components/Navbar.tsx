@@ -16,7 +16,7 @@ interface NavbarProps {
 
 /** The voyage in five acts — every chapter belongs to exactly one. */
 export const ACTS: { key: string; label: string; ids: string[] }[] = [
-  { key: 'voyage', label: 'The voyage', ids: ['intro', 'problem', 'vessel', 'retrofit', 'how-it-works'] },
+  { key: 'voyage', label: 'The voyage', ids: ['intro', 'problem', 'vessel', 'retrofit', 'how-it-works', 'voyage'] },
   { key: 'model', label: 'The model', ids: ['simulator', 'waterfall', 'charter', 'carbon'] },
   { key: 'financing', label: 'Financing', ids: ['feet', 'india', 'ecosystem', 'scale'] },
   { key: 'trust', label: 'Trust', ids: ['verification', 'risk', 'sources'] },
@@ -96,7 +96,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {isPresentationMode ? <Minimize2 className="w-4 h-4" aria-hidden /> : <Maximize2 className="w-4 h-4" aria-hidden />}
               <span className="nav-util-l">Present</span>
             </button>
-            <button ref={menuBtn} type="button" onClick={() => setMenuOpen(o => !o)} className="nav-menu-btn" aria-expanded={menuOpen} aria-controls="nav-menu" aria-label={menuOpen ? 'Close chapter menu' : 'Open chapter menu'}>
+            <button ref={menuBtn} type="button" onClick={() => setMenuOpen(o => !o)} className="nav-menu-btn" aria-expanded={menuOpen} aria-controls="nav-menu" aria-label={menuOpen ? 'Chapters — close the menu' : 'Chapters — open the menu'}>
               <span className="nav-burger" data-open={menuOpen ? '1' : '0'} aria-hidden><span /><span /></span>
               <span className="nav-menu-l">{menuOpen ? 'Close' : 'Chapters'}</span>
             </button>

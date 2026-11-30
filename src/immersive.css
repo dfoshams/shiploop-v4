@@ -607,3 +607,21 @@
   .beat-bottom { padding-bottom: max(8vh, 90px); }
   .mf-canvas::after { content: 'Swipe to see the whole flow →'; display: block; margin-top: 0.3rem; font-size: 11px; color: var(--color-fg-subtle); }
 }
+
+/* Arrow navigation: chapter number, name and progress (fixed size: it never shifts the layout) */
+.arrow-nav-label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.45rem; width: 9.5rem; padding: 0 0.4rem; font-size: 12px; line-height: 1.25; }
+.arrow-nav-num { white-space: nowrap; }
+.arrow-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.arrow-nav-track { grid-column: 1 / -1; display: block; position: relative; height: 2px; margin-top: 6px; border-radius: 2px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+.arrow-nav-tip { position: absolute; right: 0; bottom: calc(100% + 10px); max-width: min(70vw, 300px); padding: 6px 10px; border-radius: 9px; background: rgb(11 18 36 / 0.95); border: 1px solid rgb(255 255 255 / 0.12); color: #fff; font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.arrow-nav-bar { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); border-radius: 2px; }
+
+/* Placeholder that holds the voyage chapter's place until it is near (see NearMount in App.tsx) */
+.voyage-slot { display: block; height: 240vh; }
+@media (max-width: 1099px) { .voyage-slot { height: 1700px; } }
+@media (max-width: 699px) { .voyage-slot { height: 2650px; } }
+
+/* Static first screen (index.html): text waits for the preloaded fonts so the swap cannot shift it */
+.pre-fonts #hero-prerender .hero-copy, .pre-fonts #hero-prerender .hero-stats, .pre-fonts #hero-prerender .hero-cue { visibility: hidden; }
+/* the static headline is one text block; the React one is three masked rows — the same box either way */
+.hero-static-h1 .hero-accent { display: inline-block; padding-bottom: 0.06em; margin-bottom: -0.06em; }

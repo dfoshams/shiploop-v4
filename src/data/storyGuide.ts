@@ -76,8 +76,19 @@ export const CHAPTERS: Chapter[] = [
     accent: '#22D3EE',
   },
   {
-    id: 'simulator',
+    id: 'voyage',
     num: '05',
+    nav: 'Voyage',
+    title: 'Real routes, distances and fuel',
+    oneLiner: 'The same ship on real sea routes: how far, how long, how much fuel, and what the retrofit saves on each.',
+    why: 'Savings happen voyage by voyage. Distance, speed and the route chosen decide the fuel bill — and how much a retrofit can cut it.',
+    doThis: 'Pick a load and a discharge port, compare the real alternatives, switch between baseline and retrofit, and press play — or use ← → to move on.',
+    terms: ['vlsfo', 'co2e'],
+    accent: '#22D3EE',
+  },
+  {
+    id: 'simulator',
+    num: '06',
     nav: 'Calculator',
     title: 'Run the model on your vessel',
     oneLiner: 'Move the sliders and every number on the page recalculates instantly.',
@@ -88,7 +99,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'waterfall',
-    num: '06',
+    num: '07',
     nav: 'Money flow',
     title: 'Where every rupee of savings goes',
     oneLiner: 'Savings flow down in a fixed order: first the loan, then any extra profit, then the owner.',
@@ -99,7 +110,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'charter',
-    num: '07',
+    num: '08',
     nav: 'Contracts',
     title: 'Who pays for fuel? It depends on the contract',
     oneLiner: 'Ships are rented out under four common contract types, and each one decides who keeps the savings.',
@@ -110,7 +121,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'carbon',
-    num: '08',
+    num: '09',
     nav: 'Carbon',
     title: 'From baseline emissions to a modelled retrofit',
     oneLiner: 'The same ship before and after the retrofit — fuel, CO₂ and exhaust from your calculator inputs.',
@@ -121,7 +132,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'feet',
-    num: '09',
+    num: '10',
     nav: 'Real example',
     title: 'This already works in the real world',
     oneLiner: 'FEET, a real programme, already funds ship upgrades out of future fuel savings.',
@@ -132,7 +143,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'india',
-    num: '10',
+    num: '11',
     nav: 'India',
     title: 'How this fits India',
     oneLiner: 'A proposed rollout using Indian banks, shipyards and government green-finance programmes.',
@@ -143,7 +154,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'ecosystem',
-    num: '11',
+    num: '12',
     nav: 'Who’s involved',
     title: 'Everyone who wins, and how SHIPLOOP earns',
     oneLiner: 'Six partners — owner, bank, tech maker, renter, inspector, insurer — each with a clear reason to join.',
@@ -154,7 +165,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'scale',
-    num: '12',
+    num: '13',
     nav: 'Scale',
     title: 'From one ship to a whole fleet',
     oneLiner: 'Bundle many upgraded ships together and their savings become an investable product.',
@@ -165,7 +176,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'verification',
-    num: '13',
+    num: '14',
     nav: 'Proof',
     title: 'Proving the savings are real',
     oneLiner: 'Fuel use is measured on board, normalised for conditions, and an independent verifier checks the saving.',
@@ -176,7 +187,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'risk',
-    num: '14',
+    num: '15',
     nav: 'Stress test',
     title: 'What if things go wrong?',
     oneLiner: 'Push the model through bad scenarios — fuel price crash, dirty hull, ship stuck in port.',
@@ -187,7 +198,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'sources',
-    num: '15',
+    num: '16',
     nav: 'Sources',
     title: 'The evidence library',
     oneLiner: 'Every claim on this site, traced to its source.',
@@ -198,7 +209,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: 'closing',
-    num: '16',
+    num: '17',
     nav: 'Finale',
     title: 'A better tomorrow starts at sea',
     oneLiner: 'Better economics, smarter shipping and a cleaner tomorrow — connected.',
@@ -293,3 +304,6 @@ export const GLOSSARY: GlossaryTerm[] = [
 export const GLOSSARY_BY_KEY: Record<string, GlossaryTerm> = Object.fromEntries(
   GLOSSARY.map(g => [g.key, g]),
 );
+
+/** The chapter number shown for a chapter id (e.g. "05"), so in-page kickers follow the guide. */
+export const chapterNum = (id: string) => CHAPTER_BY_ID[id]?.num ?? '';

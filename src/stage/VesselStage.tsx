@@ -38,7 +38,7 @@ function labelRoot() {
  * would block the main thread for hundreds of milliseconds a frame, so they get
  * the static stage instead. `?gl=force` overrides this for testing.
  */
-function supportsWebGL() {
+export function supportsWebGL() {
   try {
     if (new URLSearchParams(location.search).get('gl') === 'off') return false;
     const c = document.createElement('canvas');

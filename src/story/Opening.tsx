@@ -8,6 +8,10 @@ import { EASE_OUT, usePinProgress, useStageFrames } from './kit';
 import { Magnetic } from './Magnetic';
 import { useProgressRange } from '../components/ux/useProgressRange';
 import { AnimatedNumber } from '../components/ux/AnimatedNumber';
+import { HERO, fmtCapex, fmtPayback, fmtSavings } from './heroContent';
+
+/** True when index.html already showed the static first screen (see vite.config.ts): the hero then starts in place. */
+const prerendered = () => typeof window !== 'undefined' && (window as Window & { __heroPrerendered?: boolean }).__heroPrerendered === true;
 
 /* The opening: on first load the stage plays an establishing sequence (director.intro: high and dark →
    light develops → the camera descends beside the ship → the rotors appear as a preview). Scrolling then
@@ -47,8 +51,10 @@ export const Opening: React.FC<{ params: SimulationParams; result: SimulationRes
   const cueOpacity = useProgressRange(p, [0, 0.12], [1, 0]);
   const base = isBaseCase(params);
 
-  const rise = (d: number) => (reduce ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, ease: EASE_OUT, delay: d } });
-  const lines = ['Turn fuel', 'savings into', 'financing.'];
+  const pre = useRef(prerendered()).current;
+  const still = !!reduce || pre;
+  const rise = (d: number) => (still ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, ease: EASE_OUT, delay: d } });
+  const lines = HERO.lines;
 
   return (
     <section ref={ref} id="intro" aria-label="SHIPLOOP — turn fuel savings into financing" className="story-pin h-[190vh] max-sm:h-[165vh]">
@@ -57,51 +63,51 @@ export const Opening: React.FC<{ params: SimulationParams; result: SimulationRes
         <motion.div style={{ y: textY, opacity: textOpacity }} className="hero-copy">
           <motion.p {...rise(0.05)} className="hero-eyebrow">
             <span className="hero-mark" aria-hidden><span /></span>
-            SHIPLOOP <span className="text-fg-subtle">·</span> Retrofit decision &amp; financing platform
+            SHIPLOOP <span className="text-fg-subtle">·</span> {HERO.eyebrow}
           </motion.p>
-          <h1 className="display-hero" aria-label="Turn fuel savings into financing.">
-            {lines.map((l, i) => <HeroLine key={l} text={l} i={i} p={p} reduce={!!reduce} />)}
+          <h1 className="display-hero" aria-label={HERO.label}>
+            {lines.map((l, i) => <HeroLine key={l} text={l} i={i} p={p} reduce={!!reduce} still={still} />)}
           </h1>
           <motion.p className="hero-lede">
-            A smarter way to evaluate maritime efficiency retrofits, model their financial value and connect verified savings with financing.
+            {HERO.lede}
           </motion.p>
           <motion.div {...rise(0.68)} className="mt-7 flex flex-wrap items-center gap-3">
             <Magnetic>
               <button type="button" onClick={onExplore} className="btn-primary" id="hero-explore">
-                Explore SHIPLOOP <ArrowDown className="w-4 h-4" aria-hidden />
+                {HERO.explore} <ArrowDown className="w-4 h-4" aria-hidden />
               </button>
             </Magnetic>
             <Magnetic strength={7}>
               <button type="button" onClick={onModel} className="btn-ghost" id="hero-model">
-                Explore the financial model <ArrowRight className="w-4 h-4" aria-hidden />
+                {HERO.model} <ArrowRight className="w-4 h-4" aria-hidden />
               </button>
             </Magnetic>
           </motion.div>
-          <motion.p {...rise(0.8)} className="mt-4 text-[13px] text-fg-muted">In plain words: a ship’s green upgrade, paid for by the fuel it saves.</motion.p>
+          <motion.p {...rise(0.8)} className="mt-4 text-[13px] text-fg-muted">{HERO.plain}</motion.p>
         </motion.div>
 
         <motion.div style={{ opacity: statsOpacity }} className="hero-stats">
           <dl className="hero-stats-row">
             <div>
-              <dt>Fuel cost saved per year</dt>
-              <dd><AnimatedNumber value={result.grossAnnualSavingsINR} format={v => `₹${v.toFixed(2)} Cr`} /></dd>
+              <dt>{HERO.stats.savings}</dt>
+              <dd><HeroFigure still={pre && base} value={result.grossAnnualSavingsINR} format={fmtSavings} /></dd>
             </div>
             <div>
-              <dt>Retrofit investment</dt>
-              <dd><AnimatedNumber value={params.retrofitCostINR} format={v => `₹${v.toFixed(params.retrofitCostINR % 1 ? 1 : 0)} Cr`} /></dd>
+              <dt>{HERO.stats.capex}</dt>
+              <dd><HeroFigure still={pre && base} value={params.retrofitCostINR} format={fmtCapex} /></dd>
             </div>
             <div>
-              <dt>Simple payback</dt>
-              <dd><AnimatedNumber value={result.retrofitPaybackYears} format={v => `${v.toFixed(1)} yrs`} /></dd>
+              <dt>{HERO.stats.payback}</dt>
+              <dd><HeroFigure still={pre && base} value={result.retrofitPaybackYears} format={fmtPayback} /></dd>
             </div>
           </dl>
           <p className="hero-stats-note">
-            {base ? 'Base case: Panamax bulk carrier, 75,000 DWT, four Flettner rotors · expected scenario' : 'Your scenario from the calculator'} · modelled, not measured
+            {base ? HERO.baseNote : HERO.ownNote} · {HERO.modelled}
           </p>
         </motion.div>
 
         <motion.div style={{ opacity: cueOpacity }} className="hero-cue" aria-hidden>
-          <span>Scroll to follow the voyage</span>
+          <span>{HERO.cue}</span>
           <span className="hero-cue-line"><span /></span>
         </motion.div>
       </div>
@@ -110,20 +116,20 @@ export const Opening: React.FC<{ params: SimulationParams; result: SimulationRes
 };
 
 /** A headline line: letters rise out of a mask on load (staggered), and lines part at different speeds on scroll. */
-const HeroLine: React.FC<{ text: string; i: number; p: MotionValue<number>; reduce: boolean }> = ({ text, i, p, reduce }) => {
+const HeroLine: React.FC<{ text: string; i: number; p: MotionValue<number>; reduce: boolean; still: boolean }> = ({ text, i, p, reduce, still }) => {
   const y = useTransform(p, [0, 1], reduce ? [0, 0] : [0, -(40 + i * 46)]);
   return (
     <motion.span className="mask-line" aria-hidden style={{ y }}>
       {i === 2 ? (
         // gradient text cannot be split per letter (background-clip), so the accent line rises as one
-        <motion.span className="block hero-accent" initial={reduce ? false : { y: '108%' }} animate={{ y: '0%' }} transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.62 }}>{text}</motion.span>
+        <motion.span className="block hero-accent" initial={still ? false : { y: '108%' }} animate={{ y: '0%' }} transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.62 }}>{text}</motion.span>
       ) : (
       <span className="block">
         {[...text].map((ch, k) => (
           <motion.span
             key={k}
             className="inline-block"
-            initial={reduce ? false : { y: '108%', rotate: 6 }}
+            initial={still ? false : { y: '108%', rotate: 6 }}
             animate={{ y: '0%', rotate: 0 }}
             transition={{ duration: 0.95, ease: EASE_OUT, delay: 0.2 + i * 0.16 + k * 0.022 }}
           >
@@ -135,3 +141,7 @@ const HeroLine: React.FC<{ text: string; i: number; p: MotionValue<number>; redu
     </motion.span>
   );
 };
+
+/** A hero figure: counts up like the rest of the site, except when the static first screen already showed it. */
+const HeroFigure: React.FC<{ still: boolean; value: number; format: (v: number) => string }> = ({ still, value, format }) =>
+  still ? <span className="tabular-nums">{format(value)}</span> : <AnimatedNumber value={value} format={format} />;
